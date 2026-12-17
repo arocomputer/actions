@@ -7,8 +7,7 @@ noted, published and put in Homebrew, while each repository keeps its own
 build, formula and tests.
 
 They're built for Aro's repositories, and all but `docs` work in any
-repository. Fischer's personal projects use their own copy,
-[fschrhunt/actions](https://github.com/fschrhunt/actions).
+repository.
 
 | Action                        | What it does                                                     |
 | ----------------------------- | ---------------------------------------------------------------- |
