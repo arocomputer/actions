@@ -8,7 +8,8 @@ updates:
     # Wait a week before taking a new release, so a bad one can be pulled first.
     cooldown:
       default-days: 7
-    # Every action from one release arrives in one pull request.
+    open-pull-requests-limit: 1
+    # Every update arrives in one pull request.
     groups:
-      aro-actions:
-        patterns: ["arocomputer/actions/*"]
+      dependencies:
+        patterns: ["*"]

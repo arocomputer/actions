@@ -23,7 +23,7 @@ which uses every action, and change only what's the repository's own:
 | `.github/labels.json`                        | The repository's areas, platforms and path rules | Areas from its real folders: a few lowercase words, each with a description and path globs that match files.            |
 | `.github/workflows/report.yml`               | `report`                                         | The `workflows:` list: the names of workflows that run on `main`.                                                       |
 | `.github/secrets.allow`                      | Findings the secret scan accepts                 | Only if the scan flags something that is checked and not a secret.                                                      |
-| `.github/dependabot.yml`                     | Pin updates                                      | Include `github-actions`, and give every entry `labels: [dependencies]`.                                                |
+| `.github/dependabot.yml`                     | Pin updates                                      | Include `github-actions`, put every entry in one group, and give each `labels: [dependencies]`.                         |
 
 Then:
 
@@ -31,9 +31,10 @@ Then:
    `gh api repos/arocomputer/actions/releases/latest -q .tag_name` names it and
    `gh api repos/arocomputer/actions/commits/<tag> -q .sha` gives the commit,
    written as `arocomputer/actions/NAME@<sha> # <tag>`. Every action in a
-   repository pins the same release. Never pin a branch or a bare tag. Give
-   `github-actions` in `dependabot.yml` the `aro-actions` group from the README,
-   so each release arrives as one pull request.
+   repository pins the same release. Never pin a branch or a bare tag. Put every
+   ecosystem in `dependabot.yml` in one group (a multi-ecosystem group when
+   there are several, as the README shows), so each week brings one pull request
+   for everything.
 2. Run the secret scan over the whole history before adding `guard.yml`. Every
    finding is a real secret to rotate and remove, or a checked public value whose
    fingerprint goes in `.github/secrets.allow`.
