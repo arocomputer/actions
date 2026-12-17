@@ -1,0 +1,17 @@
+name: Describe Dependabot updates
+description: >-
+  Gives a Dependabot pull request a title and description that say what it
+  updates: each package, its versions, release type, what uses it and its
+  changes, with the release notes folded below.
+inputs:
+  token:
+    description: A token that can edit the repository's pull requests.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Describe the pull request
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+      run: python3 "$GITHUB_ACTION_PATH/updates.py"
