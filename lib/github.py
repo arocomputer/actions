@@ -1,4 +1,4 @@
-"""Small JSON-only GitHub CLI boundary for repository maintenance."""
+"""The JSON-only GitHub boundary the Python actions share: request() and pages(), through gh, so GH_TOKEN is the only credential."""
 import json
 import subprocess
 

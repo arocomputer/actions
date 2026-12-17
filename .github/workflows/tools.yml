@@ -1,0 +1,66 @@
+name: Tools
+
+# Moves actionlint, zizmor and Gitleaks in tools.json to releases at least a week
+# old, checked against GitHub's digests (.github/tools/tools.py), and opens or
+# refreshes one pull request with the change and its changelog note. A pull
+# request opened with the job's token starts no workflows, so the job dispatches
+# CI on the branch itself; its checks land on the same commit the pull request
+# shows.
+
+on:
+  schedule:
+    - cron: "23 7 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: tools
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Update tools
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Move the tools
+        id: move
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 .github/tools/tools.py | tee "$RUNNER_TEMP/moved.txt"
+          git diff --quiet || echo "changed=true" >> "$GITHUB_OUTPUT"
+      - name: Open the pull request
+        if: steps.move.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          branch=tools/update
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -qam "chore(tools): $(head -1 "$RUNNER_TEMP/moved.txt" | sed 's/\.$//; s/^Moves/move/')"
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$branch"
+          {
+            echo "The tools lint and secrets download, moved to releases at least a week old. Each archive hashed to the digest GitHub recorded for it."
+            echo
+            sed 's/^/- /' "$RUNNER_TEMP/moved.txt"
+            echo
+            echo "Their release notes: [actionlint](https://github.com/rhysd/actionlint/releases), [zizmor](https://github.com/zizmorcore/zizmor/releases), [Gitleaks](https://github.com/gitleaks/gitleaks/releases)."
+          } > "$RUNNER_TEMP/body.md"
+          if [ -z "$(gh pr list --head "$branch" --json number -q '.[].number')" ]; then
+            gh pr create --head "$branch" --title "$(git log -1 --format=%s)" --body-file "$RUNNER_TEMP/body.md" --label dependencies
+          else
+            gh pr edit "$branch" --title "$(git log -1 --format=%s)" --body-file "$RUNNER_TEMP/body.md"
+          fi
+          gh workflow run ci.yml --ref "$branch"

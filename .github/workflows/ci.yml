@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # The Tools workflow dispatches CI on its own pull request's branch.
+  workflow_dispatch:
 
 permissions: {}
 
@@ -19,12 +21,35 @@ jobs:
         with:
           persist-credentials: false
       - name: Test each action
-        run: |
-          set -euo pipefail
-          for dir in $(find . -name 'test_*.py' -not -path './.git/*' -exec dirname {} \; | sort -u); do
-            echo "== $dir"
-            (cd "$dir" && python3 -m unittest discover -p 'test_*.py')
-          done
+        run: ./x test
+
+  # Runs actions the way a repository calls them, against this repository.
+  try:
+    name: Try the actions
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./labels
+        with:
+          dry-run: "true"
+          token: ${{ github.token }}
+      - name: Find the latest release in the changelog
+        id: latest
+        run: echo "tag=$(grep -m1 -oE '^## v[0-9]+\.[0-9]+\.[0-9]+' CHANGELOG.md | cut -c4-)" >> "$GITHUB_OUTPUT"
+      - uses: ./release/notes
+        id: notes
+        with:
+          tag: ${{ steps.latest.outputs.tag }}
+      - name: Show the notes
+        env:
+          NOTES: ${{ steps.notes.outputs.file }}
+        run: cat "$NOTES"
 
   # The repository checks itself with its own actions.
   lint:

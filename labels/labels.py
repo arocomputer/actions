@@ -18,6 +18,7 @@ import re
 import sys
 from pathlib import Path
 from urllib.parse import quote
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'lib'))
 from github import pages, request
 
 HERE = Path(__file__).parent
@@ -77,7 +78,8 @@ def main():
     repository = os.environ['GITHUB_REPOSITORY']
     path = Path(os.environ.get('CONFIG', '.github/labels.json'))
     config = json.loads(path.read_text()) if path.exists() else {}
-    shared = json.loads((HERE / 'set.json').read_text())
+    shared = json.loads(Path(os.environ.get('SET') or HERE / 'set.json').read_text())
+    dry = os.environ.get('DRY_RUN') == 'true'
     existing = {label['name']: (label['color'].lower(), label['description'] or '')
                 for page in pages(f'repos/{repository}/labels?per_page=100') for label in page}
     in_use = {label['name'].lower()
@@ -86,15 +88,16 @@ def main():
     steps = plan(existing, wanted(shared, config), renames(shared, config), shared['retired'], in_use)
     for action, name, body in steps:
         target = f'repos/{repository}/labels'
-        if action == 'create':
-            request(target, 'POST', body)
-        else:
-            request(f'{target}/{quote(name, safe="")}', 'PATCH' if action == 'update' else 'DELETE', body)
+        if not dry:
+            if action == 'create':
+                request(target, 'POST', body)
+            else:
+                request(f'{target}/{quote(name, safe="")}', 'PATCH' if action == 'update' else 'DELETE', body)
         print(f'{action} {name}' + (f' -> {body["new_name"]}' if body and body.get('new_name', name) != name else ''))
     kept = [name for name in shared['retired'] if name.lower() in in_use and name in existing]
     for name in kept:
         print(f'kept {name}: still on an open issue or pull request', file=sys.stderr)
-    print(f'{len(steps)} change(s)')
+    print(f'{len(steps)} change(s)' + (' planned; dry run, nothing changed' if dry else ''))
 
 
 if __name__ == '__main__':

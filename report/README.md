@@ -1,0 +1,24 @@
+# `report`
+
+Keeps one issue open per watched workflow that's failing on the default branch,
+updates it on repeat failures and closes it when the workflow passes. Pull
+request runs, forks, cancellations and superseded runs change nothing. It reads
+run metadata only.
+
+```yaml
+on:
+  workflow_run: # zizmor: ignore[dangerous-triggers] -- only trusted default-branch code and API metadata
+    workflows: [CI, Release]
+    types: [completed]
+permissions: {}
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      issues: write
+    steps:
+      - uses: arocomputer/actions/report@<commit> # v1.0.0
+        with:
+          token: ${{ github.token }}
+```

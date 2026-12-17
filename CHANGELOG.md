@@ -1,0 +1,22 @@
+# Changelog
+
+Every action in this repository shares one version. What changed, for someone
+using them; the README's "Versions" section says what each kind of number means.
+
+## v1.0.0
+
+The first release: the actions Aro's repositories already use, now versioned.
+
+- `lint` checks workflows with actionlint, ShellCheck and zizmor.
+- `secrets` scans every commit with Gitleaks, accepting only listed findings.
+- `updates` describes Dependabot pull requests by what they update.
+- `report` keeps one issue open per workflow failing on the default branch.
+- `labels` keeps a repository's labels in one shared, colored set. New: `set`
+  brings a label set of your own, and `dry-run` shows what would change.
+- `triage` labels pull requests and issues by area, platform and kind.
+- `release/check`, `notes`, `publish` and `formula` check, describe and publish
+  a release and put it in a Homebrew tap. `publish` no longer needs files to
+  attach.
+- `docs` asks aro.computer to publish an Aro product's docs and changelog.
+- The tools `lint` and `secrets` run are pinned in `tools.json`: actionlint
+  1.7.12, zizmor 1.30.1 and Gitleaks 8.30.1.

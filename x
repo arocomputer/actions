@@ -1,0 +1,37 @@
+#!/bin/sh
+# Runs what CI runs, so people and agents check a change the same way.
+#   ./x test     every action's tests (test_*.py beside each script)
+#   ./x lint     actionlint and zizmor over .github/workflows, as the lint action does
+#   ./x secrets  Gitleaks over the whole history, as the secrets action does
+#   ./x check    all three
+# lint and secrets fetch the tools pinned in tools.json into target/tools (Linux x64).
+set -eu
+cd "$(dirname "$0")"
+tools=target/tools
+
+run_test() {
+  for dir in $(find . -name 'test_*.py' -not -path './.git/*' -not -path './target/*' -exec dirname {} \; | sort -u); do
+    echo "== $dir"
+    (cd "$dir" && python3 -m unittest discover -q -p 'test_*.py')
+  done
+}
+
+run_lint() {
+  lib/tool.sh actionlint "$tools"
+  lib/tool.sh zizmor "$tools"
+  "$tools/actionlint" -pyflakes=
+  "$tools/zizmor" --offline --no-progress --min-severity medium .github/workflows
+}
+
+run_secrets() {
+  lib/tool.sh gitleaks "$tools"
+  "$tools/gitleaks" git . --log-opts=--all --redact --exit-code 1 --no-banner
+}
+
+case ${1:-help} in
+  test) run_test ;;
+  lint) run_lint ;;
+  secrets) run_secrets ;;
+  check) run_test; run_lint; run_secrets ;;
+  *) sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+esac
