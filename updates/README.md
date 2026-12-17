@@ -59,3 +59,8 @@ It checks out the default branch (`github.sha` is the base for
 `pull_request_target`) to read the manifests, and never checks out or runs the
 pull request. The job's token can only read contents and edit pull requests, and
 its edits start no workflows, so its own rewrite doesn't run it again.
+
+GitHub blocks `pull_request_target` in public repositories by default: allow it
+for this workflow file with an Actions policy (Settings → Actions → Policies, an
+event rule scoped to `.github/workflows/updates.yml`), or the workflow fails to
+start.
