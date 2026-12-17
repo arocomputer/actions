@@ -6,10 +6,9 @@ the actions, which ones a repository needs and how versions work; each action's
 folder has a README with its inputs and a workflow to copy. Read them alongside
 this.
 
-Who uses what: arocomputer/www, ask, ai, diffuse, update, homebrew-tap and this
-repository itself. Fischer's personal repositories use
-[fschrhunt/actions](https://github.com/fschrhunt/actions), a separate copy:
-never point a personal repository here, or an Aro one there.
+Who uses them: every Aro repository, this one included, and other repositories
+that pin them. To find every pin when you need to bump them by hand, search
+GitHub's code for `arocomputer/actions/`.
 
 ## Setting up a repository
 
@@ -88,8 +87,7 @@ A merged change reaches no one until it's released. To release, rename
 `## Unreleased` to `## vX.Y.Z` in a pull request, choosing the number by the
 README's rules; when it merges and CI passes on main, the Release workflow tags
 and publishes it. Repositories get it through Dependabot's next weekly run; when
-it fixes something urgent, bump their pins yourself. If the fix applies to an
-action fschrhunt/actions also has, make the same fix there.
+it fixes something urgent, bump their pins yourself.
 
 ## Adding an action
 
