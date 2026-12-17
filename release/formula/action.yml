@@ -1,0 +1,55 @@
+name: Update a Homebrew formula
+description: >-
+  Commits a release's Homebrew formula to a tap, such as arocomputer/homebrew-tap,
+  once the release is the repository's latest stable one; a pre-release or an
+  older tag leaves the formula alone. The repository writes the formula itself
+  (its own formula script), so each tool keeps its own install steps and tests.
+  Run jobs that use it one at a time (a concurrency group) so two releases can't race.
+inputs:
+  tag:
+    description: The release tag.
+    required: true
+  formula:
+    description: The generated formula file.
+    required: true
+  tap:
+    description: The tap repository, such as arocomputer/homebrew-tap.
+    required: true
+  name:
+    description: The formula's name; it's written to Formula/NAME.rb in the tap.
+    required: true
+  token:
+    description: A token that can push to the tap and read this repository's releases.
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        TAG: ${{ inputs.tag }}
+        FORMULA: ${{ inputs.formula }}
+        TAP: ${{ inputs.tap }}
+        NAME: ${{ inputs.name }}
+      run: |
+        set -euo pipefail
+        latest() { gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name; }
+        [ "$TAG" = "$(latest)" ] || { echo "$TAG isn't the latest stable release; leaving the formula alone."; exit 0; }
+        ruby -c "$FORMULA" > /dev/null
+        printf '%s' "$NAME" | grep -Eq '^[a-z0-9][a-z0-9@._+-]*$' || { echo "Invalid formula name $NAME." >&2; exit 1; }
+        tap="$RUNNER_TEMP/tap"
+        gh repo clone "$TAP" "$tap" -- --quiet --depth 1
+        mkdir -p "$tap/Formula"
+        cp "$FORMULA" "$tap/Formula/$NAME.rb"
+        cd "$tap"
+        git add "Formula/$NAME.rb"
+        if git diff --cached --quiet; then echo 'The formula is already current.'; exit 0; fi
+        user=$(gh api user --jq '"\(.login) \(.id)"')
+        git config user.name "${user% *}"
+        git config user.email "${user#* }+${user% *}@users.noreply.github.com"
+        git commit -qm "$NAME $TAG" -m "From $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG."
+        # Check again just before pushing: a newer release may have published meanwhile.
+        [ "$TAG" = "$(latest)" ] || { echo "$TAG is no longer the latest release; leaving the formula alone."; exit 0; }
+        gh auth setup-git
+        git push -q origin HEAD
+        echo "Formula/$NAME.rb now installs $TAG."

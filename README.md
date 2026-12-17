@@ -1,7 +1,26 @@
 # Aro's actions
 
-GitHub Actions shared by Aro's repositories. Pin each one to a commit, as with
-any action; Dependabot keeps the pin current.
+GitHub Actions shared by Aro's repositories and Fischer's own. Each does one job
+and leaves the rest to the repository: a release shares how it's checked, noted,
+published and put in Homebrew, while each repository keeps its own build, its
+own formula and its own tests.
+
+Pin each action to a commit, as with any action (`uses:
+arocomputer/actions/lint@<commit> # main`); Dependabot keeps the pins current.
+Every action is tested in this repository's CI, which also checks itself with
+`lint` and `secrets`.
+
+| Action | What it does |
+| --- | --- |
+| [`updates`](#updates) | Describes Dependabot pull requests by what they update |
+| [`lint`](#lint) | Checks workflows with actionlint, ShellCheck and zizmor, at pinned versions |
+| [`secrets`](#secrets) | Scans full git history for secrets with Gitleaks |
+| [`report`](#report) | Keeps one issue open per workflow failing on the default branch |
+| [`docs`](#docs) | Asks aro.computer to publish a product's docs and changelog |
+| [`release/check`](#release) | Checks a release tag before anything is built |
+| [`release/notes`](#release) | Writes a release's notes from its changelog section |
+| [`release/publish`](#release) | Publishes the GitHub release |
+| [`release/formula`](#release) | Puts the release's Homebrew formula in a tap |
 
 ## `updates`
 
@@ -64,3 +83,146 @@ It checks out the default branch (`github.sha` is the base for
 `pull_request_target`) to read the manifests, and never checks out or runs the
 pull request. The job's token can only read contents and edit pull requests, and
 its edits start no workflows, so its own rewrite doesn't run it again.
+
+## `lint`
+
+Runs actionlint (with ShellCheck on every `run:` script) and zizmor over
+`.github/workflows`, both downloaded at pinned versions and checked against
+pinned checksums, on a Linux x64 runner.
+
+```yaml
+- uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+  with:
+    persist-credentials: false
+- uses: arocomputer/actions/lint@<commit> # main
+  with:
+    shellcheck: "true"      # false to skip ShellCheck
+    min-severity: medium    # the lowest zizmor finding that fails
+    ignore: ""              # actionlint messages to ignore, one regex per line
+```
+
+## `secrets`
+
+Scans every commit with Gitleaks' built-in rules. The repository can't switch
+detection off: a `.gitleaksignore` fails the scan and inline allow comments are
+ignored. Check out with `fetch-depth: 0`.
+
+```yaml
+- uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+  with:
+    fetch-depth: 0
+    persist-credentials: false
+- uses: arocomputer/actions/secrets@<commit> # main
+```
+
+## `report`
+
+Keeps one issue open per watched workflow that's failing on the default branch,
+updates it on repeat failures and closes it when the workflow passes. Pull
+request runs, forks, cancellations and superseded runs change nothing. It reads
+run metadata only.
+
+```yaml
+on:
+  workflow_run: # zizmor: ignore[dangerous-triggers] -- only trusted default-branch code and API metadata
+    workflows: [CI, Release]
+    types: [completed]
+permissions: {}
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      issues: write
+    steps:
+      - uses: arocomputer/actions/report@<commit> # main
+        with:
+          token: ${{ github.token }}
+```
+
+## `docs`
+
+Sends aro.computer a `docs` dispatch, so its Sync docs workflow publishes the
+product's guides and changelog within minutes. Use thearobot's `BOT_TOKEN`, from
+the `automations` environment.
+
+```yaml
+on:
+  push:
+    branches: [main]
+    paths: ["docs/**", CHANGELOG.md]
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: automations
+    steps:
+      - uses: arocomputer/actions/docs@<commit> # main
+        with:
+          token: ${{ secrets.BOT_TOKEN }}
+```
+
+## `release`
+
+Four actions for the parts every release shares. The repository keeps what's
+its own: how it tags, builds and tests, and how its formula installs.
+
+- **`release/check`** checks a tag before anything is built: `vX.Y.Z` (or
+  `vX.Y.Z-suffix` for a pre-release), a nonempty `## vX.Y.Z` changelog section,
+  CI passed on main, and where the tag sits. `mode: on-main` is for a tag on
+  main; `mode: release-commit` is for a tag on one commit on top of main that
+  only adds its notes to the changelog. Check out with `fetch-depth: 0`.
+- **`release/notes`** writes the tag's changelog section to a file. Anything
+  after the tag in the heading, such as a date, is ignored.
+- **`release/publish`** creates the GitHub release with the files and notes; a
+  tag with a suffix becomes a pre-release.
+- **`release/formula`** commits a formula the repository generated to
+  `Formula/NAME.rb` in a tap, only while the tag is the latest stable release.
+  Run it in a concurrency group.
+
+```yaml
+check:
+  steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        fetch-depth: 0
+        persist-credentials: false
+    - uses: arocomputer/actions/release/check@<commit> # main
+      with:
+        tag: ${{ github.ref_name }}
+        mode: release-commit
+        token: ${{ github.token }}
+release:
+  needs: check
+  permissions:
+    contents: write
+  steps:
+    # ...the repository's own build, writing dist/...
+    - id: notes
+      uses: arocomputer/actions/release/notes@<commit> # main
+      with:
+        tag: ${{ github.ref_name }}
+    - uses: arocomputer/actions/release/publish@<commit> # main
+      with:
+        tag: ${{ github.ref_name }}
+        files: |
+          dist/*.tar.gz
+          dist/checksums.txt
+        notes: ${{ steps.notes.outputs.file }}
+        token: ${{ github.token }}
+formula:
+  needs: release
+  concurrency:
+    group: homebrew-formula
+  steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+    - run: .github/release/formula.sh "$TAG" > tool.rb   # the repository's own formula
+    - uses: arocomputer/actions/release/formula@<commit> # main
+      with:
+        tag: ${{ github.ref_name }}
+        formula: tool.rb
+        tap: arocomputer/homebrew-tap
+        name: tool
+        token: ${{ secrets.BOT_TOKEN }}
+```

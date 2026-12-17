@@ -1,0 +1,28 @@
+name: Release notes
+description: >-
+  Writes a release's notes from its CHANGELOG.md section (the one headed
+  "## TAG", with anything after the tag ignored), failing unless there is
+  exactly one nonempty section for the tag.
+inputs:
+  tag:
+    description: The release tag, such as v1.2.0.
+    required: true
+  changelog:
+    description: The changelog to read.
+    default: CHANGELOG.md
+outputs:
+  file:
+    description: The file holding the notes.
+    value: ${{ steps.notes.outputs.file }}
+runs:
+  using: composite
+  steps:
+    - id: notes
+      shell: bash
+      env:
+        TAG: ${{ inputs.tag }}
+        CHANGELOG: ${{ inputs.changelog }}
+      run: |
+        set -euo pipefail
+        "$GITHUB_ACTION_PATH/notes.sh" "$TAG" "$CHANGELOG" > "$RUNNER_TEMP/notes.md"
+        echo "file=$RUNNER_TEMP/notes.md" >> "$GITHUB_OUTPUT"

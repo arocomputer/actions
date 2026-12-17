@@ -1,0 +1,44 @@
+name: Lint workflows
+description: >-
+  Checks a repository's GitHub Actions workflows with actionlint (and ShellCheck
+  on their scripts) and zizmor, both downloaded at pinned versions and checked
+  against pinned checksums.
+inputs:
+  shellcheck:
+    description: Whether actionlint runs ShellCheck on run scripts (true or false).
+    default: "true"
+  min-severity:
+    description: The lowest zizmor finding that fails the check (informational, low, medium or high).
+    default: medium
+  ignore:
+    description: actionlint messages to ignore, one regular expression per line.
+    default: ""
+runs:
+  using: composite
+  steps:
+    - name: Install actionlint and zizmor
+      shell: bash
+      run: |
+        set -euo pipefail
+        test "$RUNNER_OS-$RUNNER_ARCH" = Linux-X64 || { echo 'lint runs on Linux x64 runners.' >&2; exit 1; }
+        dir="$RUNNER_TEMP/lint-tools"; mkdir -p "$dir"
+        fetch() { curl --fail --silent --show-error --location "$1" --output "$dir/$2"; echo "$3  $dir/$2" | sha256sum --check --strict --quiet; tar -xzf "$dir/$2" -C "$dir"; }
+        fetch https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz actionlint.tar.gz 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        fetch https://github.com/zizmorcore/zizmor/releases/download/v1.30.1/zizmor-x86_64-unknown-linux-gnu.tar.gz zizmor.tar.gz e65324f4430c2717591937edcec90ccbefaf14c174f8ec9415e03ca875b46e1a
+    - name: Run actionlint
+      shell: bash
+      env:
+        SHELLCHECK: ${{ inputs.shellcheck }}
+        IGNORE: ${{ inputs.ignore }}
+      run: |
+        set -euo pipefail
+        args=()
+        [ "$SHELLCHECK" = true ] || args+=(-shellcheck=)
+        while IFS= read -r pattern; do [ -n "$pattern" ] && args+=(-ignore "$pattern"); done <<< "$IGNORE"
+        "$RUNNER_TEMP/lint-tools/actionlint" -pyflakes= "${args[@]}"
+    - name: Run zizmor
+      shell: bash
+      env:
+        SEVERITY: ${{ inputs.min-severity }}
+      run: |
+        "$RUNNER_TEMP/lint-tools/zizmor" --offline --no-progress --min-severity "$SEVERITY" .github/workflows

@@ -21,8 +21,33 @@ jobs:
       - name: Test each action
         run: |
           set -euo pipefail
-          for dir in */; do
-            if ls "$dir"test_*.py >/dev/null 2>&1; then
-              (cd "$dir" && python3 -m unittest discover -p 'test_*.py')
-            fi
+          for dir in $(find . -name 'test_*.py' -not -path './.git/*' -exec dirname {} \; | sort -u); do
+            echo "== $dir"
+            (cd "$dir" && python3 -m unittest discover -p 'test_*.py')
           done
+
+  # The repository checks itself with its own actions.
+  lint:
+    name: Lint workflows
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./lint
+
+  secrets:
+    name: Scan for secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./secrets

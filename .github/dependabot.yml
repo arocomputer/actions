@@ -4,3 +4,6 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Wait a week before taking a new release, so a bad one can be pulled first.
+    cooldown:
+      default-days: 7

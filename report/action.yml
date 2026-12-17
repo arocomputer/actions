@@ -1,0 +1,18 @@
+name: Report failing workflows
+description: >-
+  Keeps one issue open for each watched workflow that is failing on the default
+  branch, and closes it when the workflow passes again. Call it from a workflow
+  triggered by workflow_run, listing the workflows to watch; it reads only the
+  run's metadata, never its code or artifacts.
+inputs:
+  token:
+    description: A token that can read Actions runs and write issues (the job's own token).
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Open, update or close the workflow's issue
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+      run: python3 "$GITHUB_ACTION_PATH/report.py"

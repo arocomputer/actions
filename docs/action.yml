@@ -1,0 +1,22 @@
+name: Publish docs
+description: >-
+  Asks Aro's website to publish a product's docs and changelog now: it sends
+  arocomputer/www a docs dispatch, and the site's Sync docs workflow copies them,
+  checks every link and ships them once its CI passes. Run it when docs/ or
+  CHANGELOG.md change on main.
+inputs:
+  token:
+    description: A token that can dispatch to the site's repository (thearobot's BOT_TOKEN).
+    required: true
+  site:
+    description: The site's repository.
+    default: arocomputer/www
+runs:
+  using: composite
+  steps:
+    - name: Ask the site to sync
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        SITE: ${{ inputs.site }}
+      run: gh api "repos/$SITE/dispatches" -f event_type=docs

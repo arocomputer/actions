@@ -1,0 +1,35 @@
+name: Check a release
+description: >-
+  Checks that a release tag is one main can stand behind before anything is
+  built: a vX.Y.Z tag, on main or one changelog-only release commit on top of it,
+  with a nonempty changelog section, after CI passed on main. Check out with
+  fetch-depth 0.
+inputs:
+  tag:
+    description: The release tag.
+    required: true
+  mode:
+    description: >-
+      on-main if the tagged commit is on main; release-commit if the tag is one
+      commit on top of main that only adds its notes to the changelog.
+    default: on-main
+  changelog:
+    description: The changelog.
+    default: CHANGELOG.md
+  ci:
+    description: The workflow file that must have passed on main, or empty to skip.
+    default: ci.yml
+  token:
+    description: A token that can read the repository's Actions runs.
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        TAG: ${{ inputs.tag }}
+        MODE: ${{ inputs.mode }}
+        CHANGELOG: ${{ inputs.changelog }}
+        CI: ${{ inputs.ci }}
+      run: TMPDIR="$RUNNER_TEMP" "$GITHUB_ACTION_PATH/check.sh" "$TAG" "$MODE" "$CHANGELOG" "$CI"

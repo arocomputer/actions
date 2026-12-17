@@ -1,0 +1,60 @@
+"""Report current main failures quietly without following PR or stale metadata."""
+import copy
+import unittest
+from unittest.mock import patch
+from report import report
+
+REPO = 'owner/site'
+RUN = {'name': 'Deploy', 'event': 'push', 'head_branch': 'main', 'head_repository': {'full_name': REPO},
+       'conclusion': 'failure', 'head_sha': 'a'*40, 'id': 7, 'workflow_id': 10, 'run_attempt': 1,
+       'run_number': 4, 'html_url': 'https://github.com/owner/site/actions/runs/7'}
+
+
+def event(run=RUN):
+    return {'repository': {'default_branch': 'main'}, 'workflow_run': copy.deepcopy(run)}
+
+
+def issue(state='open'):
+    return {'number': 2, 'state': state, 'user': {'login': 'github-actions[bot]'}, 'body': '<!-- infrastructure-workflow:10 -->'}
+
+
+class ReporterTests(unittest.TestCase):
+    def test_ignores_pr_fork_cancelled_and_other_branch_runs(self):
+        for change in ({'event': 'pull_request'}, {'head_repository': {'full_name': 'fork/site'}}, {'conclusion': 'cancelled'}, {'head_branch': 'topic'}):
+            data = event(); data['workflow_run'].update(change)
+            with patch('report.request') as api:
+                report(REPO, data)
+            api.assert_not_called()
+
+    def test_stale_source_or_attempt_cannot_write(self):
+        for responses in ([{'sha': 'b'*40}], [{'sha': 'a'*40}, {'workflow_runs': [RUN | {'run_attempt': 2}]}]):
+            with patch('report.request', side_effect=responses) as api, patch('report.pages') as pages:
+                report(REPO, event())
+            pages.assert_not_called()
+            self.assertTrue(all(len(call.args) == 1 for call in api.call_args_list))
+
+    def test_failure_creates_one_unlabelled_issue(self):
+        with patch('report.request', side_effect=[{'sha': 'a'*40}, {'workflow_runs': [RUN]}, {}]) as api, patch('report.pages', return_value=[[]]):
+            report(REPO, event())
+        self.assertEqual(api.call_args.args[1], 'POST')
+        self.assertNotIn('labels', api.call_args.args[2])
+
+    def test_failure_reopens_existing_issue_and_success_closes_it(self):
+        for conclusion, state, expected in [('failure', 'closed', 'open'), ('success', 'open', 'closed')]:
+            run = RUN | {'conclusion': conclusion}
+            with patch('report.request', side_effect=[{'sha': 'a'*40}, {'workflow_runs': [run]}, {}]) as api, patch('report.pages', return_value=[[issue(state)]]):
+                report(REPO, event(run))
+            self.assertEqual(api.call_args.args[:2], (f'repos/{REPO}/issues/2', 'PATCH'))
+            self.assertEqual(api.call_args.args[2]['state'], expected)
+
+    def test_healthy_run_without_incident_stays_quiet(self):
+        run = RUN | {'conclusion': 'success'}
+        with patch('report.request', side_effect=[{'sha': 'a'*40}, {'workflow_runs': [run]}]) as api, patch('report.pages', return_value=[[]]):
+            report(REPO, event(run))
+        self.assertEqual(api.call_count, 2)
+
+    def test_docs_sync_started_by_a_product_reports_too(self):
+        run = RUN | {'name': 'Sync docs', 'event': 'repository_dispatch'}
+        with patch('report.request', side_effect=[{'sha': 'a'*40}, {'workflow_runs': [run]}, {}]) as api, patch('report.pages', return_value=[[]]):
+            report(REPO, event(run))
+        self.assertEqual(api.call_args.args[1], 'POST')
