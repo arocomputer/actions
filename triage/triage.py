@@ -18,12 +18,11 @@ import base64
 import json
 import os
 import re
-import subprocess
 import sys
 from pathlib import Path
 from urllib.parse import quote
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'lib'))
-from github import pages, request
+from github import GitHubError, pages, request
 
 CI = ['.github/workflows/**', '.github/actions/**', '.github/dependabot.yml']
 DOCS = ['docs/**', '**/*.md', 'LICENSE']
@@ -92,8 +91,10 @@ def for_issue(config, body):
 def config_of(repository, branch):
     try:
         file = request(f'repos/{repository}/contents/.github/labels.json?ref={quote(branch, safe="")}')
-    except subprocess.CalledProcessError:  # no labels.json: shared labels only
-        return {}
+    except GitHubError as error:
+        if 'HTTP 404' not in str(error):
+            raise
+        return {}  # no labels.json: shared labels only
     return json.loads(base64.b64decode(file['content']))
 
 

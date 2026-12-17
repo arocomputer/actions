@@ -3,6 +3,14 @@
 Every action in this repository shares one version. What changed, for someone
 using them; the README's "Versions" section says what each kind of number means.
 
+## v1.1.1
+
+- When a GitHub API call fails, the Python actions (`labels`, `report`, `triage`,
+  `updates`) now print GitHub's own error, and a server error (5xx), which passes
+  on its own, is tried once more before the job fails.
+- `triage` treats only a missing `.github/labels.json` as "no areas"; any other
+  error reading it fails the job instead of quietly labeling without areas.
+
 ## v1.1.0
 
 Labels in color: every label in the shared set now has its own saturated color,
