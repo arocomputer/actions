@@ -3,6 +3,11 @@
 Every action in this repository shares one version. What changed, for someone
 using them; the README's "Versions" section says what each kind of number means.
 
+## Unreleased
+
+- The `triage` and `updates` READMEs say how to allow `pull_request_target`,
+  which GitHub now blocks in public repositories by default.
+
 ## v1.0.0
 
 The first release: the actions Aro's repositories already use, now versioned.

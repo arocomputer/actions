@@ -14,7 +14,10 @@ Labels as things arrive, from `.github/labels.json` on the default branch:
 
 It only adds labels, and never removes one a person added. It reads files and
 config through the API and never checks out the pull request, so it's safe on
-`pull_request_target`.
+`pull_request_target`. GitHub blocks that event in public repositories by
+default: allow it for this workflow file with an Actions policy (Settings →
+Actions → Policies, an event rule scoped to `.github/workflows/triage.yml`), or
+the workflow fails to start.
 
 ```yaml
 on:

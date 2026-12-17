@@ -50,6 +50,11 @@ Then:
 - `pull_request_target` and `workflow_run` only with code from the default branch:
   read the pull request through the API, never check it out. Mark the trigger with
   `# zizmor: ignore[dangerous-triggers] -- <why it's safe>`.
+- GitHub blocks `pull_request_target` in public repositories unless an Actions
+  policy allows it. The org's two policies allow it for exactly
+  `.github/workflows/triage.yml` and `updates.yml` and keep it blocked for every
+  other workflow, so keep those file names. A repository outside the org needs
+  the same two policies of its own (Settings → Actions → Policies).
 - Tokens: `github.token` wherever it can do the job. `BOT_TOKEN` (the thearobot
   account) only where a push must start other workflows or reach another
   repository, from the `Automations` environment, which only `main` can use:
