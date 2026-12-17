@@ -1,14 +1,45 @@
 # Aro's actions
 
-GitHub Actions shared by Aro's repositories and Fischer's own. Each does one job
-and leaves the rest to the repository: a release shares how it's checked, noted,
-published and put in Homebrew, while each repository keeps its own build, its
-own formula and its own tests.
+The GitHub Actions every Aro repository shares: the checks, labels, failure
+reports and release steps that work the same everywhere. Each action does one
+job and leaves the rest to the repository. A release shares how it's checked,
+noted, published and put in Homebrew, while each repository keeps its own
+build, formula and tests.
 
-Pin each action to a commit, as with any action (`uses:
-arocomputer/actions/lint@<commit> # main`); Dependabot keeps the pins current.
-Every action is tested in this repository's CI, which also checks itself with
-`lint` and `secrets`.
+These are for Aro's repositories. Fischer's personal projects use their own
+copy, [fschrhunt/actions](https://github.com/fschrhunt/actions).
+
+## Which ones a repository needs
+
+| Every repository | When |
+| --- | --- |
+| [`lint`](#lint) and [`secrets`](#secrets) in `guard.yml` | Always. Their checks, **Lint workflows** and **Scan for secrets**, are required on `main` by the org's Guard ruleset. |
+| [`updates`](#updates) in `updates.yml` | Always, so Dependabot's pull requests say what they update. |
+| [`labels`](#labels) and [`triage`](#triage), with `.github/labels.json` | Always: one label set, applied as issues and pull requests arrive. |
+| [`report`](#report) in `report.yml` | When a workflow runs on `main` (CI, deploys, syncs) and its failures should open an issue. |
+
+| Some repositories | When |
+| --- | --- |
+| [`docs`](#docs) | The product's docs and changelog appear on aro.computer. |
+| [`release/check`, `notes`, `publish`](#release) | The repository publishes GitHub releases from `vX.Y.Z` tags. |
+| [`release/formula`](#release) | Its releases install with Homebrew from [arocomputer/homebrew-tap](https://github.com/arocomputer/homebrew-tap). |
+
+[arocomputer/ask](https://github.com/arocomputer/ask/tree/main/.github/workflows)
+uses all of them, so its workflows are the reference to copy from. Agents
+setting up or changing a repository should read [AGENTS.md](AGENTS.md) first.
+
+## Using one
+
+Pin every action to a full commit, with the branch in a comment:
+
+```yaml
+- uses: arocomputer/actions/lint@<40-character commit> # main
+```
+
+`gh api repos/arocomputer/actions/commits/main -q .sha` prints the commit to pin.
+Dependabot's `github-actions` updates keep pins current, so a change here
+reaches every repository within a week. Every action is tested in this
+repository's CI, which also checks itself with `lint` and `secrets`.
 
 | Action | What it does |
 | --- | --- |
@@ -152,7 +183,7 @@ jobs:
 
 Sends aro.computer a `docs` dispatch, so its Sync docs workflow publishes the
 product's guides and changelog within minutes. Use thearobot's `BOT_TOKEN`, from
-the `automations` environment.
+the `Automations` environment.
 
 ```yaml
 on:
@@ -162,7 +193,7 @@ on:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    environment: automations
+    environment: Automations
     steps:
       - uses: arocomputer/actions/docs@<commit> # main
         with:
