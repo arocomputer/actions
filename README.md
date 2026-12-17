@@ -277,6 +277,8 @@ on:
   push:
     branches: [main]
     paths: [.github/labels.json, .github/workflows/labels.yml]
+  schedule:
+    - cron: "17 6 * * 1" # weekly: retires labels once nothing open uses them
   workflow_dispatch:
 jobs:
   sync:
