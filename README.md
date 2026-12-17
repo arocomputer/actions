@@ -32,24 +32,35 @@ copy.
 Pin each action to the commit of a release, with the version in a comment:
 
 ```yaml
-- uses: arocomputer/actions/lint@<commit> # v1.0.0
+- uses: arocomputer/actions/lint@<commit> # v1.1.0
 ```
 
-`gh api repos/arocomputer/actions/commits/v1.0.0 -q .sha` prints the commit.
-Then let Dependabot move every pin together, one pull request per release, with
-its notes:
+`gh api repos/arocomputer/actions/releases/latest -q .tag_name` names the latest
+release and `gh api repos/arocomputer/actions/commits/<tag> -q .sha` its commit.
+Then let Dependabot move them: with every update in one group, each week brings
+one pull request for everything, these actions included, and `updates` titles
+it by what it updates. For a repository with more than one ecosystem, join them
+in one multi-ecosystem group:
 
 ```yaml
 # .github/dependabot.yml
 version: 2
+multi-ecosystem-groups:
+  dependencies:
+    open-pull-requests-limit: 1
+    schedule:
+      interval: weekly
 updates:
   - package-ecosystem: github-actions
     directory: /
-    schedule:
-      interval: weekly
-    groups:
-      aro-actions:
-        patterns: ["arocomputer/actions/*"]
+    labels: [dependencies]
+    patterns: ["*"]
+    multi-ecosystem-group: dependencies
+  - package-ecosystem: npm
+    directory: /
+    labels: [dependencies]
+    patterns: ["*"]
+    multi-ecosystem-group: dependencies
 ```
 
 The actions run on Linux x64 runners. `lint` and `secrets` need nothing else;
