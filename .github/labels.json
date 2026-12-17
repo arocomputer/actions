@@ -1,0 +1,32 @@
+{
+  "areas": {
+    "updates": {
+      "description": "Describing Dependabot pull requests",
+      "paths": ["updates/**"]
+    },
+    "lint": {
+      "description": "Workflow lint",
+      "paths": ["lint/**"]
+    },
+    "secrets": {
+      "description": "The secret scan",
+      "paths": ["secrets/**"]
+    },
+    "report": {
+      "description": "Failure reports",
+      "paths": ["report/**"]
+    },
+    "docs": {
+      "description": "Asking aro.computer to sync docs",
+      "paths": ["docs/**"]
+    },
+    "release": {
+      "description": "The release actions",
+      "paths": ["release/**"]
+    },
+    "labels": {
+      "description": "Labels and triage",
+      "paths": ["labels/**", "triage/**"]
+    }
+  }
+}
