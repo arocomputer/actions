@@ -1,0 +1,19 @@
+name: Sync labels
+description: >-
+  Keeps the repository's labels in line with Aro's shared set (set.json) and the
+  areas and platforms in its own .github/labels.json. Check out the repository first.
+inputs:
+  config:
+    description: The repository's label file.
+    default: .github/labels.json
+  token:
+    description: A token that can manage labels (issues write).
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        CONFIG: ${{ inputs.config }}
+      run: python3 "$GITHUB_ACTION_PATH/labels.py"

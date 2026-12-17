@@ -16,6 +16,8 @@ Every action is tested in this repository's CI, which also checks itself with
 | [`lint`](#lint) | Checks workflows with actionlint, ShellCheck and zizmor, at pinned versions |
 | [`secrets`](#secrets) | Scans full git history for secrets with Gitleaks |
 | [`report`](#report) | Keeps one issue open per workflow failing on the default branch |
+| [`labels`](#labels) | Keeps every repository's labels in one shared, colored set |
+| [`triage`](#triage) | Labels pull requests and issues by area, platform and kind |
 | [`docs`](#docs) | Asks aro.computer to publish a product's docs and changelog |
 | [`release/check`](#release) | Checks a release tag before anything is built |
 | [`release/notes`](#release) | Writes a release's notes from its changelog section |
@@ -232,3 +234,100 @@ formula:
         name: tool
         token: ${{ secrets.BOT_TOKEN }}
 ```
+
+## `labels`
+
+Keeps a repository's labels in line with one shared set, colored by family from
+Aro's palette, so the color says what kind of label it is before you read it:
+
+| Family | Color | Labels |
+| --- | --- | --- |
+| Broken | orange `f74d10` | `bug` |
+| New | blue `0239d2` | `enhancement` |
+| Docs | cream `f3ead6` | `documentation` |
+| Risk | salmon `e88873` | `security`, `breaking` |
+| Waiting on someone | yellow `faae11` | `status: needs info`, `status: blocked` |
+| Go | lime `dce64b` | `status: ready`, `good first issue`, `help wanted` |
+| Upkeep | bubble `e9e9eb` | `dependencies`, `ci` |
+| Where | paper `f1f0ed` | `area: NAME`, the repository's own |
+| Platform | rule `a8a7a2` | `platform: NAME`, the repository's own |
+
+The set lives in [labels/set.json](labels/set.json). A repository adds its own
+areas, platforms and path rules in `.github/labels.json`:
+
+```json
+{
+  "areas": {
+    "tui": {"description": "The terminal interface", "paths": ["internal/tui/**"]},
+    "git": {"description": "Reading diffs and history", "paths": ["internal/git/**"]}
+  },
+  "platforms": ["macOS", "Linux"],
+  "paths": {"security": ["internal/auth/**"]}
+}
+```
+
+Each run creates what's missing and fixes colors and descriptions. It renames
+old names in place, so issues keep them (`github_actions` becomes `ci`,
+`area:x` becomes `area: x`), and deletes retired ones such as `wontfix` or
+Dependabot's language labels, but never a label still on an open issue or pull
+request. Labels it doesn't know are left alone.
+
+```yaml
+on:
+  push:
+    branches: [main]
+    paths: [.github/labels.json, .github/workflows/labels.yml]
+  workflow_dispatch:
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: arocomputer/actions/labels@<commit> # main
+        with:
+          token: ${{ github.token }}
+```
+
+## `triage`
+
+Labels as things arrive, from `.github/labels.json` on the default branch:
+
+- A pull request gets `area: NAME` for each area whose paths it changes, a label
+  from `paths` for each that matches, `ci` for workflow and Dependabot changes,
+  `documentation` when it only changes docs, and `breaking` for a conventional
+  title with `!` (`feat!: ...`). Dependabot's own pull requests are skipped; its
+  config labels them.
+- An issue gets the areas and platform its form's **Area** and **Platform**
+  dropdowns name. Give the dropdowns exactly those labels and the area names as
+  options.
+- When an issue's author replies, `status: needs info` comes off.
+
+It only adds labels, and never removes one a person added. It reads files and
+config through the API and never checks out the pull request, so it's safe on
+`pull_request_target`.
+
+```yaml
+on:
+  pull_request_target: # zizmor: ignore[dangerous-triggers] -- reads metadata through the API, never runs the pull request
+    types: [opened, reopened, synchronize, edited]
+  issues:
+    types: [opened, edited]
+  issue_comment:
+    types: [created]
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: arocomputer/actions/triage@<commit> # main
+        with:
+          token: ${{ github.token }}
+```
+

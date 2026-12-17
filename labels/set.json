@@ -1,0 +1,25 @@
+{
+  "labels": {
+    "bug": ["f74d10", "Something doesn't work as documented"],
+    "enhancement": ["0239d2", "A new feature or an improvement"],
+    "documentation": ["f3ead6", "Docs, guides and comments"],
+    "security": ["e88873", "Touches credentials, permissions or untrusted input"],
+    "breaking": ["e88873", "Changes behavior people rely on"],
+    "status: needs info": ["faae11", "Waiting on the reporter; their reply removes it"],
+    "status: blocked": ["faae11", "Waiting on something outside this repository"],
+    "status: ready": ["dce64b", "Agreed, and ready for someone to pick up"],
+    "good first issue": ["dce64b", "A small, well-defined place to start"],
+    "help wanted": ["dce64b", "A pull request would be welcome"],
+    "dependencies": ["e9e9eb", "Updates a dependency"],
+    "ci": ["e9e9eb", "Workflows, checks and release automation"]
+  },
+  "area": "f1f0ed",
+  "platform": "a8a7a2",
+  "renamed": {
+    "github_actions": "ci",
+    "security-surface": "security"
+  },
+  "retired": ["duplicate", "invalid", "wontfix", "question", "accessibility",
+              "javascript", "typescript", "go", "rust", "python", "ruby", "swift", "java",
+              "docker", "lua", "c", "submodules", "terraform"]
+}
