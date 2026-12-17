@@ -1,26 +1,94 @@
 {
   "labels": {
-    "bug": ["f74d10", "Something doesn't work as documented"],
-    "enhancement": ["0239d2", "A new feature or an improvement"],
-    "documentation": ["f3ead6", "Docs, guides and comments"],
-    "security": ["e88873", "Touches credentials, permissions or untrusted input"],
-    "breaking": ["e88873", "Changes behavior people rely on"],
-    "status: needs info": ["faae11", "Waiting on the reporter; their reply removes it"],
-    "status: blocked": ["faae11", "Waiting on something outside this repository"],
-    "status: ready": ["dce64b", "Agreed, and ready for someone to pick up"],
-    "good first issue": ["dce64b", "A small, well-defined place to start"],
-    "help wanted": ["dce64b", "A pull request would be welcome"],
-    "dependencies": ["e9e9eb", "Updates a dependency"],
-    "ci": ["e9e9eb", "Workflows, checks and release automation"]
+    "bug": [
+      "f74d10",
+      "Something doesn't work as documented"
+    ],
+    "enhancement": [
+      "0239d2",
+      "A new feature or an improvement"
+    ],
+    "documentation": [
+      "0ea5e9",
+      "Docs, guides and comments"
+    ],
+    "security": [
+      "e88873",
+      "Touches credentials, permissions or untrusted input"
+    ],
+    "breaking": [
+      "d1242f",
+      "Changes behavior people rely on"
+    ],
+    "status: needs info": [
+      "faae11",
+      "Waiting on the reporter; their reply removes it"
+    ],
+    "status: blocked": [
+      "9a3412",
+      "Waiting on something outside this repository"
+    ],
+    "status: ready": [
+      "1a7f37",
+      "Agreed, and ready for someone to pick up"
+    ],
+    "good first issue": [
+      "dce64b",
+      "A small, well-defined place to start"
+    ],
+    "help wanted": [
+      "2dd4bf",
+      "A pull request would be welcome"
+    ],
+    "dependencies": [
+      "8250df",
+      "Updates a dependency"
+    ],
+    "ci": [
+      "3d5a80",
+      "Workflows, checks and release automation"
+    ]
   },
-  "area": "f1f0ed",
-  "platform": "a8a7a2",
+  "areas": [
+    "f778ba",
+    "0891b2",
+    "7ee787",
+    "9e6a03",
+    "d2a8ff",
+    "1b7c83",
+    "ffa657",
+    "6639ba"
+  ],
+  "platforms": {
+    "macOS": "bf3989",
+    "Linux": "b08800",
+    "Windows": "4c2889",
+    "iOS": "a40e26",
+    "Android": "57ab5a"
+  },
   "renamed": {
     "github_actions": "ci",
     "security-surface": "security",
     "area:infra": "ci"
   },
-  "retired": ["duplicate", "invalid", "wontfix", "question", "accessibility",
-              "javascript", "typescript", "go", "rust", "python", "ruby", "swift", "java",
-              "docker", "lua", "c", "submodules", "terraform"]
+  "retired": [
+    "duplicate",
+    "invalid",
+    "wontfix",
+    "question",
+    "accessibility",
+    "javascript",
+    "typescript",
+    "go",
+    "rust",
+    "python",
+    "ruby",
+    "swift",
+    "java",
+    "docker",
+    "lua",
+    "c",
+    "submodules",
+    "terraform"
+  ]
 }

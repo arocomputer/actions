@@ -1,19 +1,30 @@
 # `labels`
 
-Keeps a repository's labels in line with one shared set, colored by family from
-Aro's palette, so the color says what kind of label it is before you read it:
+Keeps a repository's labels in line with one shared set, where every label has
+its own saturated color, so labels tell apart at a glance in light and dark.
+Aro's five strong colors carry the labels that matter most:
 
-| Family             | Color           | Labels                                             |
-| ------------------ | --------------- | -------------------------------------------------- |
-| Broken             | orange `f74d10` | `bug`                                              |
-| New                | blue `0239d2`   | `enhancement`                                      |
-| Docs               | cream `f3ead6`  | `documentation`                                    |
-| Risk               | salmon `e88873` | `security`, `breaking`                             |
-| Waiting on someone | yellow `faae11` | `status: needs info`, `status: blocked`            |
-| Go                 | lime `dce64b`   | `status: ready`, `good first issue`, `help wanted` |
-| Upkeep             | bubble `e9e9eb` | `dependencies`, `ci`                               |
-| Where              | paper `f1f0ed`  | `area: NAME`, the repository's own                 |
-| Platform           | rule `a8a7a2`   | `platform: NAME`, the repository's own             |
+| Label                | Color                 |
+| -------------------- | --------------------- |
+| `bug`                | orange `f74d10`       |
+| `enhancement`        | blue `0239d2`         |
+| `security`           | salmon `e88873`       |
+| `status: needs info` | yellow `faae11`       |
+| `good first issue`   | lime `dce64b`         |
+| `breaking`           | red `d1242f`          |
+| `status: blocked`    | rust `9a3412`         |
+| `status: ready`      | green `1a7f37`        |
+| `help wanted`        | aqua `2dd4bf`         |
+| `documentation`      | sky `0ea5e9`          |
+| `dependencies`       | purple `8250df`       |
+| `ci`                 | steel `3d5a80`        |
+| `area: NAME`         | each its own, in turn |
+| `platform: NAME`     | each platform its own |
+
+Areas take the next color from the set's area palette (pink, cyan, mint, olive,
+lilac, teal, apricot, violet) in the order `labels.json` lists them, or the
+`color` an area gives. macOS, Linux, Windows, iOS and Android each have one
+color everywhere.
 
 The set lives in [set.json](set.json). Another project can bring its own in the
 same shape with the `set` input. A repository adds its own

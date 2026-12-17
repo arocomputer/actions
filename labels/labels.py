@@ -7,7 +7,9 @@ the repository's own:
      "platforms": ["macOS", "Linux"],
      "paths": {"security": ["src/auth/**"]}}
 
-Areas become "area: NAME" and platforms "platform: NAME"; paths are for the triage
+Areas become "area: NAME", each in its own color from the set's area palette in
+the order labels.json lists them, or the "color" an area gives; platforms become
+"platform: NAME" in the set's color for that platform. paths are for the triage
 action. Each run creates what's missing, fixes colors and descriptions, renames old
 names in place (so issues keep them), and deletes retired labels, but never one still
 on an open issue or pull request. Labels it doesn't know are left alone.
@@ -28,12 +30,15 @@ NAME = re.compile(r'^[a-z0-9][a-z0-9 .+-]*$')
 def wanted(shared, config):
     """Every label the repository should have, as {name: (color, description)}."""
     labels = {name: tuple(value) for name, value in shared['labels'].items()}
-    for name, area in config.get('areas', {}).items():
+    palette = shared['areas']
+    for i, (name, area) in enumerate(config.get('areas', {}).items()):
         if not NAME.match(name):
             raise ValueError(f'area names are lowercase words: {name!r}')
-        labels[f'area: {name}'] = (shared['area'], area.get('description', ''))
-    for name in config.get('platforms', []):
-        labels[f'platform: {name}'] = (shared['platform'], f'Happens only on {name}')
+        color = area.get('color') or palette[i % len(palette)]
+        labels[f'area: {name}'] = (color.lower(), area.get('description', ''))
+    for i, name in enumerate(config.get('platforms', [])):
+        color = shared['platforms'].get(name) or palette[-1 - i % len(palette)]
+        labels[f'platform: {name}'] = (color, f'Happens only on {name}')
     for label in config.get('paths', {}):
         if label not in labels:
             raise ValueError(f'paths names a label that is not in the set: {label!r}')

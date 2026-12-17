@@ -3,8 +3,20 @@
 Every action in this repository shares one version. What changed, for someone
 using them; the README's "Versions" section says what each kind of number means.
 
-## Unreleased
+## v1.1.0
 
+Labels in color: every label in the shared set now has its own saturated color,
+so labels tell apart at a glance, in light and dark, instead of most of them
+reading as grey.
+
+- `labels`: `documentation`, `breaking`, `status: blocked`, `status: ready`,
+  `help wanted`, `dependencies` and `ci` each have their own color; `bug`,
+  `enhancement`, `security`, `status: needs info` and `good first issue` keep
+  theirs. The next sync recolors existing labels in place.
+- `labels`: each area takes its own color from a palette of eight, in the order
+  `labels.json` lists them, and an area can name its own `color`. Each platform
+  has one color everywhere. A custom `set` names `areas` (a list of colors) and
+  `platforms` (colors by name) instead of `area` and `platform`.
 - The `triage` and `updates` READMEs say how to allow `pull_request_target`,
   which GitHub now blocks in public repositories by default.
 
