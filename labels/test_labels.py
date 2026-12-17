@@ -21,18 +21,18 @@ class PlanTest(unittest.TestCase):
     def test_a_repository_in_line_needs_nothing_and_unknown_labels_stay(self):
         self.assertEqual(run({**current(), 'my own label': ('123456', '')}), [])
 
-    def test_creates_areas_and_platforms_in_their_family_colors(self):
+    def test_creates_areas_and_platforms_in_their_own_colors(self):
         existing = current(); del existing['area: tui']; del existing['platform: macOS']
         self.assertEqual(run(existing), [
-            ('create', 'area: tui', {'name': 'area: tui', 'color': 'f1f0ed', 'description': 'The terminal interface'}),
-            ('create', 'platform: macOS', {'name': 'platform: macOS', 'color': 'a8a7a2', 'description': 'Happens only on macOS'})])
+            ('create', 'area: tui', {'name': 'area: tui', 'color': 'f778ba', 'description': 'The terminal interface'}),
+            ('create', 'platform: macOS', {'name': 'platform: macOS', 'color': 'bf3989', 'description': 'Happens only on macOS'})])
 
     def test_renames_in_place_then_recolors(self):
         existing = current(); del existing['ci']; existing['github_actions'] = ('000000', 'Pull requests that update GitHub Actions code')
         steps = run(existing)
         self.assertEqual(steps[0], ('update', 'github_actions', {'new_name': 'ci'}))
         self.assertEqual(steps[1][0:2], ('update', 'ci'))
-        self.assertEqual(steps[1][2]['color'], 'e9e9eb')
+        self.assertEqual(steps[1][2]['color'], '3d5a80')
 
     def test_old_style_area_becomes_spaced(self):
         existing = current(); del existing['area: tui']; existing['area:tui'] = ('5319e7', '')
@@ -49,6 +49,11 @@ class PlanTest(unittest.TestCase):
     def test_area_names_must_be_lowercase(self):
         with self.assertRaises(ValueError):
             wanted(SHARED, {'areas': {'TUI': {}}})
+
+    def test_each_area_takes_the_next_palette_color_unless_it_names_one(self):
+        areas = {'a': {}, 'b': {}, 'c': {'color': 'ABCDEF'}}
+        colors = [wanted(SHARED, {'areas': areas})[f'area: {n}'][0] for n in 'abc']
+        self.assertEqual(colors, [SHARED['areas'][0], SHARED['areas'][1], 'abcdef'])
 
 
 if __name__ == '__main__':
