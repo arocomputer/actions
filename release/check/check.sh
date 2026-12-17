@@ -11,7 +11,8 @@ tag=$1 mode=$2 changelog=$3 ci=$4
 printf '%s\n' "$tag" | grep -Eq '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.]+)?$' ||
   { echo "$tag isn't a release tag (vX.Y.Z, or vX.Y.Z-suffix for a pre-release)." >&2; exit 1; }
 commit=$(git rev-parse "refs/tags/$tag^{commit}")
-git fetch -q origin main
+# A full checkout already has main; fetching would need credentials a private repository's checkout dropped.
+git rev-parse -q --verify refs/remotes/origin/main > /dev/null || git fetch -q origin main
 case $mode in
   on-main)
     git merge-base --is-ancestor "$commit" origin/main || { echo "$tag isn't on main." >&2; exit 1; }
