@@ -8,8 +8,10 @@ that a newer run or attempt has replaced change nothing.
 """
 import json
 import os
+import sys
 from pathlib import Path
 from urllib.parse import quote
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'lib'))
 from github import pages, request
 
 # The events that run a workflow on the default branch; a dispatch from another

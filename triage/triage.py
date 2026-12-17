@@ -19,7 +19,10 @@ import json
 import os
 import re
 import subprocess
+import sys
+from pathlib import Path
 from urllib.parse import quote
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'lib'))
 from github import pages, request
 
 CI = ['.github/workflows/**', '.github/actions/**', '.github/dependabot.yml']

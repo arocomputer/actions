@@ -8,8 +8,8 @@ inputs:
     description: The release tag.
     required: true
   files:
-    description: The files to attach, one path or glob per line.
-    required: true
+    description: The files to attach, one path or glob per line, or none.
+    default: ""
   notes:
     description: A file holding the release notes (the notes action's output).
     required: true
