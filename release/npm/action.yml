@@ -1,0 +1,22 @@
+name: Publish to npm
+description: >-
+  Publishes a release's package tarball to npm by trusted publishing: no npm
+  token, and npm attaches provenance. The tarball must hold the tag's version;
+  a pre-release goes under "next". Safe to rerun. The job needs id-token write
+  and must run in the workflow and environment the package's trusted publisher
+  on npmjs.com names.
+inputs:
+  tag:
+    description: The release tag, vX.Y.Z or vX.Y.Z-suffix.
+    required: true
+  tarball:
+    description: The package tarball to publish, as npm pack wrote it.
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        TAG: ${{ inputs.tag }}
+        TARBALL: ${{ inputs.tarball }}
+      run: '"$GITHUB_ACTION_PATH/npm.sh" "$TAG" "$TARBALL"'

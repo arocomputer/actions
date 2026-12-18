@@ -14,7 +14,9 @@ on:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    environment: Automations
+    environment:
+      name: Automations
+      deployment: false
     steps:
       - uses: arocomputer/actions/docs@<commit> # docs/v1.0.0
         with:
