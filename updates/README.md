@@ -50,7 +50,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: arocomputer/actions/updates@<commit> # v1.0.0
+      - uses: arocomputer/actions/updates@<commit> # updates/v1.0.0
         with:
           token: ${{ github.token }}
 ```

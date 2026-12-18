@@ -18,7 +18,7 @@ jobs:
       actions: read
       issues: write
     steps:
-      - uses: arocomputer/actions/report@<commit> # v1.0.0
+      - uses: arocomputer/actions/report@<commit> # report/v1.0.0
         with:
           token: ${{ github.token }}
 ```

@@ -23,7 +23,7 @@ check:
       with:
         fetch-depth: 0
         persist-credentials: false
-    - uses: arocomputer/actions/release/check@<commit> # v1.0.0
+    - uses: arocomputer/actions/release/check@<commit> # release/check/v1.0.0
       with:
         tag: ${{ github.ref_name }}
         mode: release-commit
@@ -35,10 +35,10 @@ release:
   steps:
     # ...the repository's own build, writing dist/...
     - id: notes
-      uses: arocomputer/actions/release/notes@<commit> # v1.0.0
+      uses: arocomputer/actions/release/notes@<commit> # release/notes/v1.0.0
       with:
         tag: ${{ github.ref_name }}
-    - uses: arocomputer/actions/release/publish@<commit> # v1.0.0
+    - uses: arocomputer/actions/release/publish@<commit> # release/publish/v1.0.0
       with:
         tag: ${{ github.ref_name }}
         files: |
@@ -55,7 +55,7 @@ formula:
       with:
         persist-credentials: false
     - run: .github/release/formula.sh "$TAG" > tool.rb # the repository's own formula
-    - uses: arocomputer/actions/release/formula@<commit> # v1.0.0
+    - uses: arocomputer/actions/release/formula@<commit> # release/formula/v1.0.0
       with:
         tag: ${{ github.ref_name }}
         formula: tool.rb

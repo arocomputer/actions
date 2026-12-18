@@ -3,7 +3,8 @@
 #   ./x test     every action's tests (test_*.py beside each script)
 #   ./x lint     actionlint and zizmor over .github/workflows, as the lint action does
 #   ./x secrets  Gitleaks over the whole history, as the secrets action does
-#   ./x check    all three
+#   ./x versions every action changed since its last tag has a changelog line
+#   ./x check    all four
 # lint and secrets fetch the tools pinned in tools.json into target/tools (Linux x64).
 set -eu
 cd "$(dirname "$0")"
@@ -28,10 +29,15 @@ run_secrets() {
   "$tools/gitleaks" git . --log-opts=--all --redact --exit-code 1 --no-banner
 }
 
+run_versions() {
+  python3 .github/versions/versions.py check
+}
+
 case ${1:-help} in
   test) run_test ;;
   lint) run_lint ;;
   secrets) run_secrets ;;
-  check) run_test; run_lint; run_secrets ;;
-  *) sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  versions) run_versions ;;
+  check) run_test; run_lint; run_secrets; run_versions ;;
+  *) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

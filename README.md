@@ -28,15 +28,22 @@ copy.
 
 ## Using them
 
-Pin each action to the commit of a release, with the version in a comment:
+Each action has its own releases, tagged with its path and version
+(`lint/v1.2.0`, `release/notes/v1.0.0`). Pin each one to the commit of its
+latest release, with the tag in a comment:
 
 ```yaml
-- uses: arocomputer/actions/lint@<commit> # v1.1.0
+- uses: arocomputer/actions/lint@<commit> # lint/v1.2.0
 ```
 
-`gh api repos/arocomputer/actions/releases/latest -q .tag_name` names the latest
-release and `gh api repos/arocomputer/actions/commits/<tag> -q .sha` its commit.
-Then let Dependabot move them: with every update in one group, each week brings
+This prints an action's latest commit and tag:
+
+```sh
+git ls-remote --tags --sort=-v:refname https://github.com/arocomputer/actions 'lint/v*' | head -1
+```
+
+Then let Dependabot move them. It only offers a pin tags with the same path,
+so `lint/v1.2.0` moves to `lint/v1.3.0` and never to another action's tag. with every update in one group, each week brings
 one pull request for everything, these actions included, and `updates` titles
 it by what it updates. For a repository with more than one ecosystem, join them
 in one multi-ecosystem group:
@@ -86,8 +93,9 @@ setting up or changing a repository should read [AGENTS.md](AGENTS.md) first.
 
 ## Versions
 
-Every action shares one version, released together; [CHANGELOG.md](CHANGELOG.md)
-says what each release changed.
+Each action has its own version, and a `CHANGELOG.md` in its folder saying
+what each release changed. An action releases only when it changes, so a pin
+moves only for changes to the action it names.
 
 - **Major** (v2.0.0): an input, output or behavior a workflow relies on changes
   or goes away. The changelog says how to move.
@@ -96,7 +104,9 @@ says what each release changed.
 - **Patch** (v1.0.1): a fix, or a tool moved to a newer release.
 
 Releases are immutable: once published, a version's tag and notes never change.
-There is no moving `v1` tag; pin a commit and let Dependabot move it.
+There is no moving `lint/v1` tag; pin a commit and let Dependabot move it. The
+tags `v1.0.0` to `v1.1.1` are from before each action had its own version, when
+one tag covered them all; pins to them still work.
 
 ## Working on them
 
@@ -104,13 +114,16 @@ There is no moving `v1` tag; pin a commit and let Dependabot move it.
 ./x test      # every action's tests
 ./x lint      # actionlint and zizmor, as lint runs them
 ./x secrets   # Gitleaks over the whole history
-./x check     # all three; CI runs the same
+./x versions  # every action changed since its last release has a changelog line
+./x check     # all four; CI runs the same
 ```
 
 The tools `lint` and `secrets` download are pinned, with checksums, in
 [tools.json](tools.json). The weekly Tools workflow moves them to releases at
 least a week old and opens a pull request. Shared Python lives in [lib/](lib/).
 
-To release, rename `## Unreleased` in CHANGELOG.md to the new version in a pull
-request. When it merges and CI passes on main, the Release workflow tags that
-commit and publishes the release, using this repository's own `release` actions.
+To release an action, rename `## Unreleased` in its changelog to the new
+version in a pull request. When it merges and CI passes on main, the Release
+workflow releases every action whose changelog gained a version, each from its
+own empty commit on top of main: Dependabot names a pinned commit by the last
+tag on it, so two actions must never share one.

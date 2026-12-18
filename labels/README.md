@@ -70,7 +70,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: arocomputer/actions/labels@<commit> # v1.0.0
+      - uses: arocomputer/actions/labels@<commit> # labels/v1.0.0
         with:
           token: ${{ github.token }}
 ```

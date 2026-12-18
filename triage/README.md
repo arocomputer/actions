@@ -35,7 +35,7 @@ jobs:
       issues: write
       pull-requests: write
     steps:
-      - uses: arocomputer/actions/triage@<commit> # v1.0.0
+      - uses: arocomputer/actions/triage@<commit> # triage/v1.0.0
         with:
           token: ${{ github.token }}
 ```
