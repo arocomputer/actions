@@ -90,6 +90,9 @@ hooks run on people's machines, and `.github/` holds what GitHub reads.
     can use it, and the owner approves it. Keep every publishing step in one job
     there, since approval is per job. It holds its own `BOT_TOKEN` for the tap
     and any signing keys; npm needs no secret.
+    This repository's own releases are the exception: they run from `main`
+    once a pull request merges, so the merge is the approval, and `Release`
+    here allows only `main` and needs no reviewer.
   - **`Production`** deploys a service from `main` (aro.computer's Worker).
 - No dependency caches in release jobs: a release builds from a clean slate.
 
