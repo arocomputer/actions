@@ -111,6 +111,7 @@ one tag covered them all; pins to them still work.
 ## Working on them
 
 ```sh
+./x hooks     # once per clone: the pre-commit hook
 ./x test      # every action's tests
 ./x lint      # actionlint and zizmor, as lint runs them
 ./x secrets   # Gitleaks over the whole history

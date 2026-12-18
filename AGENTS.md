@@ -24,6 +24,7 @@ which uses every action, and change only what's the repository's own:
 | `.github/workflows/report.yml`               | `report`                                         | The `workflows:` list: the names of workflows that run on `main`.                                                       |
 | `.github/secrets.allow`                      | Findings the secret scan accepts                 | Only if the scan flags something that is checked and not a secret.                                                      |
 | `.github/dependabot.yml`                     | Pin updates                                      | Include `github-actions`, put every entry in one group, and give each `labels: [dependencies]`.                         |
+| `.husky/pre-commit`                          | The pre-commit hook                              | Keep the Gitleaks block; add the repository's own fast check of staged files, such as gofmt, below it.                 |
 
 Then:
 
@@ -42,6 +43,22 @@ Then:
 4. After the pull request merges, `Labels` runs and creates the labels. Add the
    repository to the Guard ruleset's list in the org settings once its
    `guard.yml` has passed on `main`.
+
+## Git hooks
+
+Every repository has the same pre-commit hook, run by [Husky](https://typicode.github.io/husky/):
+`.husky/pre-commit` scans staged changes with Gitleaks, so a secret is stopped
+before it's committed rather than after it's pushed, then runs the repository's
+own fast check of staged files, if it has one. Copy it from this repository.
+Gitleaks missing only prints a warning: CI's secret scan stays the gate.
+
+- Install it once per clone: `./x hooks` (`npx --yes husky@9.1.7`) where there's
+  an `./x`; in a Node repository, Husky as an exact dev dependency with
+  `"prepare": "husky"`, so installing dependencies installs the hook. Say which
+  in the repository's setup docs.
+- Keep `.husky/` at the root, not in `.github/`: hooks run on people's machines,
+  and `.github/` holds what GitHub reads.
+- Keep hooks to what takes seconds. Tests and builds belong in `./x check` and CI.
 
 ## Rules every workflow here follows
 
