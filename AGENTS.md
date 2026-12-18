@@ -17,7 +17,7 @@ which uses every action, and change only what's the repository's own:
 
 | File                                         | Holds                                            | Change                                                                                                                  |
 | -------------------------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| `.github/workflows/guard.yml`                | `lint` and `secrets`                             | Nothing. Keep the job names **Lint workflows** and **Scan for secrets**: the org's Guard ruleset requires them by name. |
+| `.github/workflows/guard.yml`                | `workflows` and `secrets`                        | Nothing. Keep the job names `workflows` and `secrets`: the org's Guard ruleset requires them by name.                  |
 | `.github/workflows/updates.yml`              | `updates`                                        | Nothing.                                                                                                                |
 | `.github/workflows/labels.yml`, `triage.yml` | `labels`, `triage`                               | Nothing.                                                                                                                |
 | `.github/labels.json`                        | The repository's areas, platforms and path rules | Areas from its real folders: a few lowercase words, each with a description and path globs that match files.            |
