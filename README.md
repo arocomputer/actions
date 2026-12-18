@@ -78,7 +78,7 @@ the Python actions use the runner's own Python 3 and `gh`.
 
 | Every repository                                                        | When                                                                                                                  |
 | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| [`lint`](lint/) and [`secrets`](secrets/) in `guard.yml`                | Always. Their checks, **Lint workflows** and **Scan for secrets**, are required on `main` by the org's Guard ruleset. |
+| [`lint`](lint/) and [`secrets`](secrets/) in `guard.yml`                | Always. Their checks, `workflows` and `secrets`, are required on `main` by the org's Guard ruleset.                   |
 | [`updates`](updates/) in `updates.yml`                                  | Always, so Dependabot's pull requests say what they update.                                                           |
 | [`labels`](labels/) and [`triage`](triage/), with `.github/labels.json` | Always: one label set, applied as issues and pull requests arrive.                                                    |
 | [`report`](report/) in `report.yml`                                     | When a workflow runs on `main` (CI, deploys, syncs) and its failures should open an issue.                            |

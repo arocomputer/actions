@@ -1,4 +1,4 @@
-name: Release
+name: release
 
 # Releases each action whose CHANGELOG.md gained a version, once CI has passed
 # on main for the commit that adds it. To release an action, rename
@@ -14,7 +14,7 @@ name: Release
 
 on:
   workflow_run: # zizmor: ignore[dangerous-triggers] -- runs only after CI passed on a push to main, on main's own commit
-    workflows: [CI]
+    workflows: [ci]
     types: [completed]
     branches: [main]
 
@@ -26,7 +26,6 @@ concurrency:
 
 jobs:
   pending:
-    name: Find new versions
     if: >-
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push' &&
@@ -56,7 +55,6 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
   release:
-    name: Release
     needs: pending
     if: needs.pending.outputs.versions != ''
     runs-on: ubuntu-latest

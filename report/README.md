@@ -8,7 +8,7 @@ run metadata only.
 ```yaml
 on:
   workflow_run: # zizmor: ignore[dangerous-triggers] -- only trusted default-branch code and API metadata
-    workflows: [CI, Release]
+    workflows: [ci, release]
     types: [completed]
 permissions: {}
 jobs:
