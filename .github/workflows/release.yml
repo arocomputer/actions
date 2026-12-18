@@ -5,9 +5,12 @@ name: Release
 # "## Unreleased" to "## vX.Y.Z" in its changelog in a pull request; merging it
 # is the release. Each new version gets its own empty commit on top of main,
 # tagged <path>/vX.Y.Z (lint/v1.2.0) and released with its changelog section as
-# the notes. Dependabot names a pinned commit by the last tag on it, so actions
-# released from the same merge must never share one. Versions already tagged
-# are left alone, so every other push to main does nothing here.
+# the notes, and the newest becomes the repository's Latest release.
+# Dependabot names a pinned commit by the last tag on it, so actions released
+# from the same merge must never share one. Versions already tagged are left
+# alone, so every other push to main stops at the first job. A release runs in
+# the Release environment, which only main can use, so each one shows under
+# the repository's deployments; merging the pull request is its approval.
 
 on:
   workflow_run: # zizmor: ignore[dangerous-triggers] -- runs only after CI passed on a push to main, on main's own commit
@@ -22,8 +25,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release:
-    name: Release
+  pending:
+    name: Find new versions
     if: >-
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push' &&
@@ -32,28 +35,58 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
-      contents: write
+      contents: read
+    outputs:
+      versions: ${{ steps.pending.outputs.versions }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
           fetch-depth: 0
           persist-credentials: false
+      - id: pending
+        run: |
+          set -euo pipefail
+          python3 .github/versions/versions.py pending > "$RUNNER_TEMP/pending"
+          [ -s "$RUNNER_TEMP/pending" ] || echo "No action has a new version."
+          {
+            echo 'versions<<EOF'
+            cat "$RUNNER_TEMP/pending"
+            echo EOF
+          } >> "$GITHUB_OUTPUT"
+
+  release:
+    name: Release
+    needs: pending
+    if: needs.pending.outputs.versions != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: Release
+      url: https://github.com/${{ github.repository }}/releases
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
       - name: Release each new version
         env:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ github.event.workflow_run.head_sha }}
+          VERSIONS: ${{ needs.pending.outputs.versions }}
         run: |
           set -euo pipefail
           tree=$(git rev-parse "$SHA^{tree}")
-          python3 .github/versions/versions.py pending > "$RUNNER_TEMP/pending"
-          [ -s "$RUNNER_TEMP/pending" ] || echo "No action has a new version."
           while read -r path version <&3; do
             tag="$path/$version"
             release/notes/notes.sh "$version" "$path/CHANGELOG.md" > "$RUNNER_TEMP/notes.md"
             commit=$(gh api "repos/$GITHUB_REPOSITORY/git/commits" -f "message=Release $tag" \
               -f "tree=$tree" -f "parents[]=$SHA" -q .sha)
-            flags=(--latest=false)
-            case "$version" in *-*) flags+=(--prerelease) ;; esac
+            case "$version" in
+              *-*) flags=(--prerelease --latest=false) ;;
+              *) flags=(--latest) ;;
+            esac
             gh release create "$tag" --target "$commit" --title "$tag" --notes-file "$RUNNER_TEMP/notes.md" "${flags[@]}"
-          done 3< "$RUNNER_TEMP/pending"
+          done 3<<< "$VERSIONS"
