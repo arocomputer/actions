@@ -16,6 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       actions: read
+      contents: read # only needed in a private repository
       issues: write
     steps:
       - uses: arocomputer/actions/report@<commit> # report/v1.0.0
