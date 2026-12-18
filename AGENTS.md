@@ -46,19 +46,24 @@ Then:
 
 ## Git hooks
 
-Every repository has the same pre-commit hook, run by [Husky](https://typicode.github.io/husky/):
-`.husky/pre-commit` scans staged changes with Gitleaks, so a secret is stopped
-before it's committed rather than after it's pushed, then runs the repository's
-own fast check of staged files, if it has one. Copy it from this repository.
-Gitleaks missing only prints a warning: CI's secret scan stays the gate.
+Every repository has the same two hooks, run by [Husky](https://typicode.github.io/husky/).
+Copy them from this repository's `.husky/`.
 
-- Install it once per clone: `./x hooks` (`npx --yes husky@9.1.7`) where there's
-  an `./x`; in a Node repository, Husky as an exact dev dependency with
-  `"prepare": "husky"`, so installing dependencies installs the hook. Say which
-  in the repository's setup docs.
-- Keep `.husky/` at the root, not in `.github/`: hooks run on people's machines,
-  and `.github/` holds what GitHub reads.
-- Keep hooks to what takes seconds. Tests and builds belong in `./x check` and CI.
+- `.husky/pre-commit` scans staged changes with Gitleaks, so a secret is stopped
+  before it's committed rather than after it's pushed, and stops leftover merge
+  conflict markers. Below that goes the repository's own check of staged files,
+  if it has one, such as gofmt or Prettier. Hooks check and never rewrite files.
+  Without Gitleaks the hook only warns: CI's secret scan stays the gate.
+- `.husky/pre-push` runs the compile-level check CI would otherwise fail on:
+  `go vet ./...`, the typecheck, or clippy. It must take seconds; tests and
+  builds belong in `./x check` and CI. Leave it out when the only such check is
+  slow, as in a macOS build.
+
+Install them once per clone: `./x hooks` (`npx --yes husky@9.1.7`) where there's
+an `./x`; in a Node repository, Husky as an exact dev dependency with
+`"prepare": "husky"`, so installing dependencies installs the hooks. Say which
+in the repository's setup docs. Keep `.husky/` at the root, not in `.github/`:
+hooks run on people's machines, and `.github/` holds what GitHub reads.
 
 ## Rules every workflow here follows
 
