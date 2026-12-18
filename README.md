@@ -17,9 +17,11 @@ repository.
 | [`report`](report/)           | Keeps one issue open per workflow failing on the default branch  |
 | [`labels`](labels/)           | Keeps a repository's labels in one shared, colored set           |
 | [`triage`](triage/)           | Labels pull requests and issues by area, platform and kind       |
+| [`release/tag`](release/)     | Tags the main commit a release was requested for                 |
 | [`release/check`](release/)   | Checks a release tag before anything is built                    |
 | [`release/notes`](release/)   | Writes a release's notes from its changelog section              |
 | [`release/publish`](release/) | Publishes the GitHub release                                     |
+| [`release/npm`](release/)     | Publishes the release's package to npm, with no token            |
 | [`release/formula`](release/) | Puts the release's Homebrew formula in a tap                     |
 | [`docs`](docs/)               | Asks aro.computer to publish an Aro product's docs and changelog |
 
@@ -84,7 +86,8 @@ the Python actions use the runner's own Python 3 and `gh`.
 | Some repositories                               | When                                                                                                             |
 | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | [`docs`](docs/)                                 | The product's docs and changelog appear on aro.computer.                                                         |
-| [`release/check`, `notes`, `publish`](release/) | The repository publishes GitHub releases from `vX.Y.Z` tags.                                                     |
+| [`release/tag`, `check`, `notes`, `publish`](release/) | The repository publishes GitHub releases from `vX.Y.Z` tags.                                                     |
+| [`release/npm`](release/)                       | Its releases publish a package to npm.                                                                           |
 | [`release/formula`](release/)                   | Its releases install with Homebrew from [arocomputer/homebrew-tap](https://github.com/arocomputer/homebrew-tap). |
 
 [arocomputer/ask](https://github.com/arocomputer/ask/tree/main/.github/workflows)

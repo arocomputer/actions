@@ -1,0 +1,52 @@
+name: Tag a release
+description: >-
+  Tags the main commit a release was requested for, once it's main's head, CI
+  passed on it, the changelog has notes for the tag and the tag is new. Pushing
+  with a bot's token starts the repository's release workflow on the tag, which
+  the job's own token can't. Run it from a workflow_dispatch on main.
+inputs:
+  tag:
+    description: The release tag, vX.Y.Z or vX.Y.Z-suffix.
+    required: true
+  also:
+    description: >-
+      Other tags for the same commit, one per line, such as go/vX.Y.Z for a Go
+      module in a subfolder.
+    default: ""
+  commit:
+    description: The full SHA of the main commit to release; the run must be on it.
+    required: true
+  changelog:
+    description: The changelog.
+    default: CHANGELOG.md
+  ci:
+    description: The workflow file that must have passed on main, or empty to skip.
+    default: ci.yml
+  dry-run:
+    description: true to run every check and tag nothing.
+    default: "false"
+  token:
+    description: >-
+      A token that can push tags and read Actions runs; a bot's (BOT_TOKEN), so
+      the push starts the release workflow.
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        TAG: ${{ inputs.tag }}
+        ALSO: ${{ inputs.also }}
+        COMMIT: ${{ inputs.commit }}
+        CHANGELOG: ${{ inputs.changelog }}
+        CI: ${{ inputs.ci }}
+        DRY_RUN: ${{ inputs.dry-run }}
+      run: |
+        set -euo pipefail
+        user=$(gh api user --jq '"\(.login) \(.id)"')
+        git config user.name "${user% *}"
+        git config user.email "${user#* }+${user% *}@users.noreply.github.com"
+        gh auth setup-git
+        mapfile -t also < <(printf '%s\n' "$ALSO" | sed '/^[[:space:]]*$/d')
+        "$GITHUB_ACTION_PATH/tag.sh" "$COMMIT" "$CHANGELOG" "$CI" "$TAG" "${also[@]}"

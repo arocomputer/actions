@@ -79,8 +79,18 @@ hooks run on people's machines, and `.github/` holds what GitHub reads.
   the same two policies of its own (Settings → Actions → Policies).
 - Tokens: `github.token` wherever it can do the job. `BOT_TOKEN` (the thearobot
   account) only where a push must start other workflows or reach another
-  repository, from the `Automations` environment, which only `main` can use:
-  `docs`, and `release/formula` into arocomputer/homebrew-tap.
+  repository, and only from an environment, never as a repository secret:
+- Environments are split by what a job may do, the same in every repository:
+  - **`Automations`** acts as the bot on `main`: `docs`, `release/tag`. Only
+    `main` can use it; no approval, since it runs unattended. It holds
+    `BOT_TOKEN`. Its jobs set `deployment: false`, so they don't fill the
+    repository's deployments with bot runs.
+  - **`Release`** puts a version in users' hands: `release/publish`,
+    `release/npm`, `release/formula` and any signing. Only release tags (`v*`)
+    can use it, and the owner approves it. Keep every publishing step in one job
+    there, since approval is per job. It holds its own `BOT_TOKEN` for the tap
+    and any signing keys; npm needs no secret.
+  - **`Production`** deploys a service from `main` (aro.computer's Worker).
 - No dependency caches in release jobs: a release builds from a clean slate.
 
 ## Changing an action
