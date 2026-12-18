@@ -1,11 +1,13 @@
 name: Release
 
-# Releases the newest version in CHANGELOG.md once CI has passed on main for the
-# commit that adds it. To release, rename "## Unreleased" to "## vX.Y.Z" in a
-# pull request; merging it is the release. The job checks the version with this
-# repository's own release actions, tags the commit, and publishes the release
-# with the section as its notes. A version already tagged is left alone, so every
-# other push to main does nothing here.
+# Releases each action whose CHANGELOG.md gained a version, once CI has passed
+# on main for the commit that adds it. To release an action, rename
+# "## Unreleased" to "## vX.Y.Z" in its changelog in a pull request; merging it
+# is the release. Each new version gets its own empty commit on top of main,
+# tagged <path>/vX.Y.Z (lint/v1.2.0) and released with its changelog section as
+# the notes. Dependabot names a pinned commit by the last tag on it, so actions
+# released from the same merge must never share one. Versions already tagged
+# are left alone, so every other push to main does nothing here.
 
 on:
   workflow_run: # zizmor: ignore[dangerous-triggers] -- runs only after CI passed on a push to main, on main's own commit
@@ -31,45 +33,27 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: write
-      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
           fetch-depth: 0
           persist-credentials: false
-      - name: Find an untagged version
-        id: version
-        run: |
-          set -euo pipefail
-          tag=$(grep -m1 -oE '^## v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?' CHANGELOG.md | cut -c4- || true)
-          if [ -z "$tag" ] || git rev-parse -q --verify "refs/tags/$tag" > /dev/null; then
-            echo "No new version in CHANGELOG.md."
-            exit 0
-          fi
-          git tag "$tag" HEAD
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-      - uses: ./release/check
-        if: steps.version.outputs.tag
-        with:
-          tag: ${{ steps.version.outputs.tag }}
-          ci: ci.yml
-          token: ${{ github.token }}
-      - uses: ./release/notes
-        if: steps.version.outputs.tag
-        id: notes
-        with:
-          tag: ${{ steps.version.outputs.tag }}
-      - name: Tag the commit
-        if: steps.version.outputs.tag
+      - name: Release each new version
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.version.outputs.tag }}
           SHA: ${{ github.event.workflow_run.head_sha }}
-        run: gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$TAG" -f "sha=$SHA" --silent
-      - uses: ./release/publish
-        if: steps.version.outputs.tag
-        with:
-          tag: ${{ steps.version.outputs.tag }}
-          notes: ${{ steps.notes.outputs.file }}
-          token: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tree=$(git rev-parse "$SHA^{tree}")
+          python3 .github/versions/versions.py pending > "$RUNNER_TEMP/pending"
+          [ -s "$RUNNER_TEMP/pending" ] || echo "No action has a new version."
+          while read -r path version <&3; do
+            tag="$path/$version"
+            release/notes/notes.sh "$version" "$path/CHANGELOG.md" > "$RUNNER_TEMP/notes.md"
+            commit=$(gh api "repos/$GITHUB_REPOSITORY/git/commits" -f "message=Release $tag" \
+              -f "tree=$tree" -f "parents[]=$SHA" -q .sha)
+            flags=(--latest=false)
+            case "$version" in *-*) flags+=(--prerelease) ;; esac
+            gh release create "$tag" --target "$commit" --title "$tag" --notes-file "$RUNNER_TEMP/notes.md" "${flags[@]}"
+          done 3< "$RUNNER_TEMP/pending"

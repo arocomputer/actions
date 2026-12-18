@@ -4,7 +4,8 @@ Dependabot can't see a tool that lint or secrets downloads, so the Tools workflo
 runs this weekly. A release is taken only once it is a week old, like Dependabot's
 cooldown, and only if the archive downloaded from it hashes to the digest GitHub
 recorded for the asset. Each move is written to tools.json and noted under
-"## Unreleased" in CHANGELOG.md; the workflow opens the pull request.
+"## Unreleased" in the changelog of the action that downloads the tool (its
+"action" in tools.json); the workflow opens the pull request.
 """
 import hashlib
 import json
@@ -46,7 +47,7 @@ def main():
     path = ROOT / 'tools.json'
     tools = json.loads(path.read_text())
     now = datetime.now(timezone.utc)
-    moved = []
+    moved = {}
     for name, tool in tools.items():
         found = candidate(tool, request(f"repos/{tool['repository']}/releases/latest"), now)
         if not found:
@@ -56,13 +57,14 @@ def main():
             actual = hashlib.sha256(response.read()).hexdigest()
         if actual != digest:
             raise ValueError(f'{url} hashes to {actual}, not the {digest} GitHub recorded')
-        moved.append(f"Moves {name} from {tool['version']} to {version}.")
+        moved.setdefault(tool['action'], []).append(f"Moves {name} from {tool['version']} to {version}.")
         tool.update(version=version, sha256=digest)
     if moved:
         path.write_text(json.dumps(tools, indent=2) + '\n')
-        changelog = ROOT / 'CHANGELOG.md'
-        changelog.write_text(note(changelog.read_text(), moved))
-    print('\n'.join(moved) or 'Every tool is current.')
+        for action, lines in moved.items():
+            changelog = ROOT / action / 'CHANGELOG.md'
+            changelog.write_text(note(changelog.read_text(), lines))
+    print('\n'.join(line for lines in moved.values() for line in lines) or 'Every tool is current.')
 
 
 if __name__ == '__main__':

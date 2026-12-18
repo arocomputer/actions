@@ -27,11 +27,11 @@ which uses every action, and change only what's the repository's own:
 
 Then:
 
-1. Pin each `uses:` to the latest release's commit:
-   `gh api repos/arocomputer/actions/releases/latest -q .tag_name` names it and
-   `gh api repos/arocomputer/actions/commits/<tag> -q .sha` gives the commit,
-   written as `arocomputer/actions/NAME@<sha> # <tag>`. Every action in a
-   repository pins the same release. Never pin a branch or a bare tag. Put every
+1. Pin each `uses:` to its action's latest release:
+   `git ls-remote --tags --sort=-v:refname https://github.com/arocomputer/actions 'NAME/v*' | head -1`
+   gives the commit and tag, written as
+   `arocomputer/actions/NAME@<sha> # NAME/vX.Y.Z`. Never pin a branch or a bare
+   tag. Put every
    ecosystem in `dependabot.yml` in one group (a multi-ecosystem group when
    there are several, as the README shows), so each week brings one pull request
    for everything.
@@ -64,7 +64,7 @@ Then:
 ## Changing an action
 
 Each action is a folder: `action.yml` (a composite action), the script it runs,
-`test_*.py` beside it, and a README. Release actions share
+`test_*.py` beside it, a README and a CHANGELOG.md. Release actions share
 `release/test_release.py`. Code more than one action uses lives in `lib/`: the
 Python actions import `lib/github.py`, and `lib/tool.sh` installs the tools
 pinned in `tools.json`.
@@ -79,21 +79,26 @@ pinned in `tools.json`.
 - One focused test per behavior. `./x check` runs the tests, actionlint, zizmor
   and Gitleaks, as CI does; CI also runs `labels` and `release/notes` as actions.
 - Keep the action's README in step with its behavior, and add a line under
-  `## Unreleased` in CHANGELOG.md saying what changed for someone using it.
+  `## Unreleased` in its CHANGELOG.md saying what changed for someone using it.
+  `./x versions` fails until every action you changed has one, counting the
+  shared code each runs (`USES` in `.github/versions/versions.py`; add to it
+  when an action starts running a file outside its folder).
 - Inputs, outputs and behavior are a contract once released. Changing one that
   workflows rely on is a major version; prefer adding an input with the old
   behavior as its default.
 
-A merged change reaches no one until it's released. To release, rename
-`## Unreleased` to `## vX.Y.Z` in a pull request, choosing the number by the
-README's rules; when it merges and CI passes on main, the Release workflow tags
-and publishes it. Repositories get it through Dependabot's next weekly run; when
+A merged change reaches no one until it's released. To release an action,
+rename `## Unreleased` to `## vX.Y.Z` in its changelog in a pull request,
+choosing the number by the README's rules; when it merges and CI passes on
+main, the Release workflow tags `NAME/vX.Y.Z` and publishes it. Several actions
+can release from one pull request. Repositories get it through Dependabot's next weekly run; when
 it fixes something urgent, bump their pins yourself.
 
 ## Adding an action
 
 Add it only once a second repository needs it. Give it a folder with
-`action.yml`, its script and tests, and a README with its inputs and a workflow
-to copy; a row in the root README's table, and a line in "Which ones an Aro
-repository needs" saying when to use it; and a changelog line. CI finds the
-tests on its own. A new action is a minor version.
+`action.yml`, its script and tests, a README with its inputs and a workflow to
+copy, and a `CHANGELOG.md` whose first section is `## v1.0.0`; a row in the
+root README's table, and a line in "Which ones an Aro repository needs" saying
+when to use it. CI finds the tests on its own, and the Release workflow
+releases it as `NAME/v1.0.0` once it merges.

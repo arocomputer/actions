@@ -14,7 +14,7 @@ Check out with `fetch-depth: 0`. Gitleaks runs at the version pinned in
   with:
     fetch-depth: 0
     persist-credentials: false
-- uses: arocomputer/actions/secrets@<commit> # v1.0.0
+- uses: arocomputer/actions/secrets@<commit> # secrets/v1.0.0
   with:
     allow: .github/secrets.allow # optional
 ```

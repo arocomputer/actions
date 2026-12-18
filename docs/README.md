@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: Automations
     steps:
-      - uses: arocomputer/actions/docs@<commit> # v1.0.0
+      - uses: arocomputer/actions/docs@<commit> # docs/v1.0.0
         with:
           token: ${{ secrets.BOT_TOKEN }}
 ```
