@@ -131,3 +131,7 @@ version in a pull request. When it merges and CI passes on main, the Release
 workflow releases every action whose changelog gained a version, each from its
 own empty commit on top of main: Dependabot names a pinned commit by the last
 tag on it, so two actions must never share one.
+
+## License
+
+[MIT](LICENSE). Use these actions in your own workflows, pinned by commit as above.
