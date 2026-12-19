@@ -12,6 +12,9 @@ cd "$(dirname "$0")"
 tools=target/tools
 
 run_test() {
+  # In a hook, git points these at this repository, and the tests' own git
+  # commands would change it instead of their temporary ones.
+  unset $(git rev-parse --local-env-vars)
   for dir in $(find . -name 'test_*.py' -not -path './.git/*' -not -path './target/*' -exec dirname {} \; | sort -u); do
     echo "== $dir"
     (cd "$dir" && python3 -m unittest discover -q -p 'test_*.py')
