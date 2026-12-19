@@ -7,13 +7,16 @@
 # main and refreshes the open pull request, whose description holds the notes.
 # Run it in a checkout of main with git's identity configured, an origin it can
 # push to and GH_TOKEN set.
+# DEFAULT_BRANCH names the branch releases come from, main unless set.
 # usage: prepare.sh TAG CHANGELOG [MANIFEST]
 set -eu
+. "$(dirname "$0")/../version.sh"
+main=${DEFAULT_BRANCH:-main}
 fail() { echo "$*" >&2; exit 1; }
 [ "$#" -ge 2 ] || fail 'usage: prepare.sh TAG CHANGELOG [MANIFEST]'
 tag=$1 changelog=$2 manifest=${3:-}
-[ "${GITHUB_REF:-}" = refs/heads/main ] || fail 'Run releases from main.'
-printf '%s\n' "$tag" | grep -Eq '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.]+)?$' ||
+[ "${GITHUB_REF:-}" = "refs/heads/$main" ] || fail "Run releases from $main."
+is_release "$tag" ||
   fail "$tag isn't a release tag (vX.Y.Z, or vX.Y.Z-suffix for a pre-release)."
 [ -z "$(git ls-remote --tags origin "refs/tags/$tag")" ] || fail "$tag is already released."
 awk -v tag="$tag" '/^## / && $2 == tag { found = 1 } END { exit found }' "$changelog" ||
@@ -49,7 +52,7 @@ $notes
 <sub>To change these notes, edit $changelog on this branch. Not ready? Close this pull request.</sub>"
 open=$(gh pr list --head "$branch" --state open --json number -q '.[].number')
 if [ -z "$open" ]; then
-  gh pr create --base main --head "$branch" --title "release: $tag" --body "$body"
+  gh pr create --base "$main" --head "$branch" --title "release: $tag" --body "$body"
 else
   gh api -X PATCH "repos/{owner}/{repo}/pulls/$open" -f body="$body" --silent
 fi

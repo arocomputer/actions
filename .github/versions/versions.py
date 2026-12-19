@@ -18,16 +18,16 @@ from pathlib import Path
 # Shared files each action runs besides its own folder. Add to it when an action
 # starts using something outside its folder.
 USES = {
-    'labels': ['lib/github.py'],
+    'labels': ['lib/config.py', 'lib/github.py'],
     'lint': ['lib/tool.sh', 'tools.json'],
     'report': ['lib/github.py'],
     'secrets': ['lib/tool.sh', 'tools.json'],
-    'triage': ['lib/github.py'],
+    'triage': ['lib/config.py', 'lib/github.py'],
     'updates': ['lib/github.py'],
-    'release/check': ['release/notes/notes.sh'],
-    'release/prepare': ['release/notes/notes.sh'],
+    'release/check': ['release/notes/notes.sh', 'release/version.sh'],
+    'release/prepare': ['release/notes/notes.sh', 'release/version.sh'],
     'release/status': ['lib/github.py'],
-    'release/tag': ['release/notes/notes.sh'],
+    'release/tag': ['release/notes/notes.sh', 'release/version.sh'],
 }
 VERSION = re.compile(r'v\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?')
 

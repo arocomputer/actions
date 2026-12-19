@@ -9,9 +9,25 @@ Labels as things arrive, from `.github/labels.json` on the default branch:
   title with `!` (`feat!: ...`). Dependabot's own pull requests are skipped; its
   config labels them.
 - An issue gets the areas and platform its form's **Area** and **Platform**
-  dropdowns name. Give the dropdowns exactly those labels and the area names as
-  options.
+  dropdowns name. Give the dropdowns the area and platform names as options.
 - When an issue's author replies, `status: needs info` comes off.
+
+These are defaults. `labels.json` can name the form's questions with `fields`, and
+change any part of a rule, or turn it off with `false`, with `rules`:
+
+```json
+{
+  "fields": { "area": "Component", "platform": "Operating system" },
+  "rules": {
+    "ci": { "label": "infra", "paths": ["ci/**"] },
+    "documentation": { "except": ["CHANGELOG.md", "docs/generated/**"] },
+    "breaking": false,
+    "needs info": { "label": "waiting" }
+  }
+}
+```
+
+The `config` input says where the file is, `.github/labels.json` by default.
 
 It only adds labels, and never removes one a person added. It reads files and
 config through the API and never checks out the pull request, so it's safe on

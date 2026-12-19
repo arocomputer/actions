@@ -16,7 +16,7 @@ ecosystems" and a page about Dependabot itself, a pull request reads:
 - The title names the packages and keeps the repository's own prefix, such as
   `build(deps)`. The squash commit takes it, so history reads the same way.
 - **Used by** comes from the default branch: `Runtime` and `Development` from
-  every `package.json`, `go.mod` and `Cargo.toml`, `CI` for actions its
+  every `package.json`, `go.mod`, `Cargo.toml`, `pyproject.toml` and requirements file, `CI` for actions its
   workflows use, and `Indirect` for anything else.
 - A major update is named in the first line, with a link to its release
   notes. Each package's release notes stay, in one fold under its name, without the

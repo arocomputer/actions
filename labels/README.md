@@ -31,6 +31,10 @@ with more than one client can label by client: `"go: protocols"` becomes
 `go: protocols`, not `area: go: protocols`. The prefix is one lowercase word
 followed by a colon and a space.
 
+For any other name, give the area its exact `"label"`: `"fixtures": {"label":
+"fixtures", ...}` becomes `fixtures`. Platforms can too, as `"platforms":
+{"macOS": {"label": "mac"}}`. The label it had before is renamed, so issues keep it.
+
 The set lives in [set.json](set.json). Another project can bring its own in the
 same shape with the `set` input. A repository adds its own
 areas, platforms and path rules in `.github/labels.json`:

@@ -130,8 +130,8 @@ class MainTest(unittest.TestCase):
         self.git('commit', '-qm', 'change')
         self.git('push', '-q', 'origin', 'main')
 
-    def script(self, name, *args, ref='refs/heads/main'):
-        env = {'PATH': f'{self.root}/bin:{os.environ["PATH"]}', 'HOME': self.dir.name, 'GITHUB_REF': ref,
+    def script(self, name, *args, ref='refs/heads/main', branch='main'):
+        env = {'PATH': f'{self.root}/bin:{os.environ["PATH"]}', 'HOME': self.dir.name, 'GITHUB_REF': ref, 'DEFAULT_BRANCH': branch,
                'FAKE_LOG': str(self.log), 'FAKE_OPEN': str(self.open),
                'GIT_AUTHOR_NAME': 't', 'GIT_AUTHOR_EMAIL': 't@t', 'GIT_COMMITTER_NAME': 't', 'GIT_COMMITTER_EMAIL': 't@t'}
         return subprocess.run([str(HERE / name), *args], cwd=self.clone, env=env, text=True, capture_output=True)
@@ -198,6 +198,12 @@ class PrepareTest(MainTest):
                          r'^# Changelog\n\n## Unreleased\n\n## v1\.1\.0 · \d{4}-\d\d-\d\d\n\nFaster\.\n\n## v1\.0\.0\n\nFirst\.\n$')
         self.assertEqual(self.log.read_text(), 'pr create\n')
         self.assertIn('\n\nFaster.\n\n', (self.root / 'log.args').read_text())
+
+    def test_releases_from_the_repositorys_default_branch(self):
+        self.main(self.NOTES)
+        self.assertIn('from trunk', self.prepare('v1.1.0', branch='trunk').stderr)
+        self.assertEqual(self.prepare('v1.1.0', branch='trunk', ref='refs/heads/trunk').returncode, 0)
+        self.assertIn('--base\ntrunk\n', (self.root / 'log.args').read_text())
 
     def test_sets_only_the_version_of_a_named_package(self):
         (self.clone / 'package.json').write_text('{\n  "name": "x",\n  "version": "1.0.0",\n  "files": ["a", "b"]\n}\n')

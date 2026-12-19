@@ -7,8 +7,11 @@
 # version: go/{tag} for a Go module in a subfolder.
 # Run it in a full clone (fetch-depth 0) with git's identity configured and an
 # origin it can push tags to; CI is checked with gh unless empty.
+# DEFAULT_BRANCH names the branch releases come from, main unless set.
 # usage: tag.sh CHANGELOG CI [ALSO...]
 set -eu
+. "$(dirname "$0")/../version.sh"
+main=${DEFAULT_BRANCH:-main}
 fail() { echo "$*" >&2; exit 1; }
 [ "$#" -ge 2 ] || fail 'usage: tag.sh CHANGELOG CI [ALSO...]'
 changelog=$1 ci=$2
@@ -17,17 +20,17 @@ tag=$(awk '/^## v[0-9]/ { print $2; exit }' "$changelog")
 [ -n "$tag" ] || { echo 'No release yet; nothing to tag.'; exit 0; }
 [ -z "$(git ls-remote --tags origin "refs/tags/$tag")" ] || { echo "$tag is already released; nothing to tag."; exit 0; }
 commit=$(git rev-parse HEAD)
-git merge-base --is-ancestor "$commit" origin/main || fail "$commit isn't on main."
+git merge-base --is-ancestor "$commit" "origin/$main" || fail "$commit isn't on $main."
 "$(dirname "$0")/../notes/notes.sh" "$tag" "$changelog" > /dev/null
 if [ -n "$ci" ]; then
-  result=$(gh run list --workflow "$ci" --branch main --event push --commit "$commit" --json status,conclusion \
+  result=$(gh run list --workflow "$ci" --branch "$main" --event push --commit "$commit" --json status,conclusion \
     -q '.[0] | "\(.status) \(.conclusion)"')
-  [ "$result" = 'completed success' ] || fail "$ci on main for $commit is '${result:-not run}'; it must pass first."
+  [ "$result" = 'completed success' ] || fail "$ci on $main for $commit is '${result:-not run}'; it must pass first."
 fi
 refs=
 for name in "$tag" "$@"; do
   name=$(printf '%s\n' "$name" | sed "s|{tag}|$tag|")
-  printf '%s\n' "$name" | grep -Eq '^([a-z0-9._-]+/)*v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.]+)?$' ||
+  printf '%s\n' "$name" | grep -Eq "^([a-z0-9._-]+/)*$release_version\$" ||
     fail "$name isn't a release tag (vX.Y.Z, or vX.Y.Z-suffix for a pre-release, optionally under a folder)."
   git tag -a "$name" -m "$name" "$commit"
   refs="$refs refs/tags/$name"

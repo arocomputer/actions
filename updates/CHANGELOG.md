@@ -4,6 +4,10 @@ What changed in `updates`, for someone using it. Its releases are tagged
 `updates/vX.Y.Z`; the [README](../README.md#versions) says what each kind of
 number means.
 
+## v1.2.0
+
+**Used by** covers Python: packages in `pyproject.toml` and requirements files are Runtime or Development instead of Indirect.
+
 ## v1.1.0
 
 - A major update's warning links straight to its release notes.

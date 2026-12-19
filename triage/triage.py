@@ -3,13 +3,15 @@
 Reads the repository's .github/labels.json from the default branch through the API,
 never from the pull request, so it is safe on pull_request_target:
 
-- A pull request gets "area: NAME" for each area whose paths it changes (or the name
-  itself when it has a prefix of its own, such as "go: protocols"), a label from
-  "paths" ({"security": ["src/auth/**"]}) for each that matches, "ci" for workflow and
+- A pull request gets the label of each area whose paths it changes ("area: NAME"
+  unless the area says otherwise), a label from "paths" ({"security": ["src/auth/**"]}) for each that matches, "ci" for workflow and
   Dependabot changes, "documentation" when it changes only docs, and "breaking" for a
   conventional title with "!" ("feat!: ...").
 - An issue gets the areas and platform its form's "Area" and "Platform" fields name.
 - When an issue's author comments, "status: needs info" comes off.
+
+labels.json can change or turn off each of these rules, and name the form's fields
+(lib/config.py).
 
 It only adds labels that exist (the labels action creates them) and never removes one
 a person added, except "status: needs info" as above. Dependabot's pull requests are
@@ -23,13 +25,10 @@ import sys
 from pathlib import Path
 from urllib.parse import quote
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'lib'))
+from config import areas, fields, platforms, rules
 from github import GitHubError, pages, request
 
-CI = ['.github/workflows/**', '.github/actions/**', '.github/dependabot.yml']
-DOCS = ['docs/**', '**/*.md', 'LICENSE']
-NOT_DOCS = ['CHANGELOG.md']
 BREAKING = re.compile(r'^\w+(\([^)]*\))?!:')
-NEEDS_INFO = 'status: needs info'
 
 
 def pattern(glob):
@@ -51,26 +50,21 @@ def matches(path, globs):
     return any(pattern(glob).match(path) for glob in globs)
 
 
-def area_label(name):
-    """An area's label: "area: NAME", or the name itself when it carries its own prefix."""
-    return name if ': ' in name else f'area: {name}'
-
-
 def for_pull_request(config, title, files):
     """The labels a pull request's title and changed files earn."""
-    labels = set()
-    for name, area in config.get('areas', {}).items():
-        if any(matches(f, area.get('paths', [])) for f in files):
-            labels.add(area_label(name))
+    labels = {label for name, label in areas(config).items()
+              if any(matches(f, config['areas'][name].get('paths', [])) for f in files)}
     for label, globs in config.get('paths', {}).items():
         if any(matches(f, globs) for f in files):
             labels.add(label)
-    if any(matches(f, CI) for f in files):
-        labels.add('ci')
-    if files and all(matches(f, DOCS) and not matches(f, NOT_DOCS) for f in files):
-        labels.add('documentation')
-    if BREAKING.match(title):
-        labels.add('breaking')
+    rule = rules(config)
+    if 'ci' in rule and any(matches(f, rule['ci']['paths']) for f in files):
+        labels.add(rule['ci']['label'])
+    docs = rule.get('documentation')
+    if docs and files and all(matches(f, docs['paths']) and not matches(f, docs['except']) for f in files):
+        labels.add(docs['label'])
+    if 'breaking' in rule and BREAKING.match(title):
+        labels.add(rule['breaking']['label'])
     return labels
 
 
@@ -86,17 +80,17 @@ def field(body, name):
 
 
 def for_issue(config, body):
-    """The labels an issue form's Area and Platform answers name."""
-    areas = {name.lower(): name for name in config.get('areas', {})}
-    platforms = {name.lower(): name for name in config.get('platforms', [])}
-    labels = {area_label(areas[a.lower()]) for a in field(body, 'Area') if a.lower() in areas}
-    labels |= {f'platform: {platforms[p.lower()]}' for p in field(body, 'Platform') if p.lower() in platforms}
+    """The labels an issue form's area and platform answers name."""
+    labels = set()
+    for question, known in zip(fields(config), (areas(config), platforms(config))):
+        known = {name.lower(): label for name, label in known.items()}
+        labels |= {known[answer.lower()] for answer in field(body, question) if answer.lower() in known}
     return labels
 
 
 def config_of(repository, branch):
     try:
-        file = request(f'repos/{repository}/contents/.github/labels.json?ref={quote(branch, safe="")}')
+        file = request(f'repos/{repository}/contents/{quote(os.environ.get("CONFIG") or ".github/labels.json")}?ref={quote(branch, safe="")}')
     except GitHubError as error:
         if 'HTTP 404' not in str(error):
             raise
@@ -110,14 +104,15 @@ def main():
     with open(os.environ['GITHUB_EVENT_PATH']) as file:
         event = json.load(file)
     issues = f'repos/{repository}/issues'
+    config = config_of(repository, event['repository']['default_branch'])
     if event_name == 'issue_comment':
         issue = event['issue']
+        waiting = rules(config).get('needs info', {}).get('label')
         if (event['comment']['user']['login'] == issue['user']['login']
-                and any(label['name'] == NEEDS_INFO for label in issue['labels'])):
-            request(f'{issues}/{issue["number"]}/labels/{quote(NEEDS_INFO, safe="")}', 'DELETE')
-            print(f'removed {NEEDS_INFO}')
+                and any(label['name'] == waiting for label in issue['labels'])):
+            request(f'{issues}/{issue["number"]}/labels/{quote(waiting, safe="")}', 'DELETE')
+            print(f'removed {waiting}')
         return
-    config = config_of(repository, event['repository']['default_branch'])
     if event_name in ('pull_request_target', 'pull_request'):
         pull = event['pull_request']
         if pull['user']['login'] == 'dependabot[bot]':

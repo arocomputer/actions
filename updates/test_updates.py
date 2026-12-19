@@ -91,6 +91,21 @@ class UsesTest(unittest.TestCase):
                 'golang.org/x/sys': 'Indirect', 'serde': 'Runtime', 'insta': 'Development',
                 'actions/checkout': 'CI'})
 
+    def test_reads_python_manifests_whatever_way_a_name_is_spelled(self):
+        with tempfile.TemporaryDirectory() as root:
+            root = Path(root)
+            (root / 'pyproject.toml').write_text(
+                '[build-system]\nrequires = ["hatchling"]\n[project]\ndependencies = ["Typing_Extensions>=4; python_version<\'3.12\'", "httpx[http2]"]\n'
+                '[dependency-groups]\ndev = ["pytest", {include-group = "lint"}]\nlint = ["ruff"]\n')
+            (root / 'requirements.txt').write_text('# fonts\n-r other.txt\nfonttools==4.69.1\n')
+            (root / 'requirements-dev.txt').write_text('mypy==1.0\n')
+            (root / 'notes.txt').write_text('hello\n')
+            roles = uses(root)
+            self.assertEqual(roles, {'hatchling': 'Development', 'typing-extensions': 'Runtime', 'httpx': 'Runtime',
+                                     'pytest': 'Development', 'ruff': 'Development', 'fonttools': 'Runtime', 'mypy': 'Development'})
+            _, body = describe('Bump', dependabot(('typing_extensions', '4.0.0', '4.1.0')), roles)
+            self.assertIn('| Runtime |', body)
+
 
 if __name__ == '__main__':
     unittest.main()
