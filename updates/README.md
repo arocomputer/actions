@@ -18,8 +18,9 @@ ecosystems" and a page about Dependabot itself, a pull request reads:
 - **Used by** comes from the default branch: `Runtime` and `Development` from
   every `package.json`, `go.mod` and `Cargo.toml`, `CI` for actions its
   workflows use, and `Indirect` for anything else.
-- A major update is named in the first line, with a prompt to read its release
-  notes. Each package's release notes stay, folded under its name.
+- A major update is named in the first line, with a link to its release
+  notes. Each package's release notes stay, in one fold under its name, without the
+  commit list, which **Changes** links to.
 - A description it already wrote is left alone, and so is one Dependabot is
   rebasing. When Dependabot rewrites its description, it's described again.
 

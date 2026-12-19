@@ -16,11 +16,31 @@ def dependabot(*updates):
             '\n---\n\n<details>\n<summary>Dependabot commands and options</summary>\n</details>\n')
 
 
+def fold(title, text):
+    return f'<details>\n<summary>{title}</summary>\n{text}\n</details>\n'
+
+
 class DescribeTest(unittest.TestCase):
+    def test_each_packages_notes_are_one_fold_without_its_commit_list(self):
+        source = '<p><em>Sourced from <a href="https://github.com/example/marked/releases">marked\'s releases</a>.</em></p>\n'
+        notes = fold('Release notes', source + fold('More', 'Inner.')) + fold('Commits', '<li>abc</li>') + '<br />\n'
+        _, body = describe('Bump', dependabot(('marked', '1.0.0', '2.0.0', notes), ('prettier', '1.0.0', '1.0.1', fold('Commits', 'x'))), ROLES)
+        self.assertIn('</summary>\n\n' + source + fold('More', 'Inner.').strip(), body)
+        self.assertNotIn('<li>abc</li>', body)
+        self.assertNotIn('<summary>prettier', body)
+        self.assertIn('[marked 2.0.0](https://github.com/example/marked/releases)', body)
+
+    def test_links_the_packages_of_every_ecosystem(self):
+        both = (dependabot(('marked', '1.0.0', '1.0.1', fold('Release notes', 'Faster.'))).split('\nDependabot will')[0]
+                + dependabot(('actions/checkout', '7.0.0', '7.0.1')))
+        _, body = describe('Bump', both, ROLES)
+        self.assertIn('[actions/checkout](https://github.com/example/actions/checkout)', body)
+        self.assertNotIn('Bumps the', body)
+
     def test_grouped_update_lists_each_package_and_drops_dependabots_notes(self):
         notes = '<li>Additional commits viewable in <a href="https://github.com/markedjs/marked/compare/v18.0.11...v18.4.1">compare view</a></li>'
         title, body = describe('Bump the "dependencies" group with 1 update across multiple ecosystems',
-                               dependabot(('marked', '18.0.11', '18.4.1', notes), ('prettier', '3.9.10', '3.9.11'),
+                               dependabot(('marked', '18.0.11', '18.4.1', fold('Release notes', 'Faster.') + fold('Commits', notes)), ('prettier', '3.9.10', '3.9.11'),
                                           ('actions/checkout', '7.0.0', '7.0.1')), ROLES)
         self.assertEqual(title, 'chore(deps): update marked, prettier and actions/checkout')
         self.assertIn('| [marked](https://github.com/example/marked) | 18.0.11 → 18.4.1 | Minor | Runtime '
@@ -34,7 +54,8 @@ class DescribeTest(unittest.TestCase):
         title, body = describe('build(deps-dev): bump marked from 18.4.1 to 19.0.0',
                                dependabot(('marked', '18.4.1', '19.0.0')), ROLES)
         self.assertEqual(title, 'build(deps-dev): update marked to 19.0.0')
-        self.assertTrue(body.startswith(f'{MARKER}\nIncludes a major update (marked)'))
+        self.assertTrue(body.startswith(f'{MARKER}\n**Read the release notes before merging:** '
+                                        '[marked 19.0.0](https://github.com/example/marked) can change behaviour'))
 
     def test_a_pinned_commit_is_shortened_and_has_no_release_type(self):
         a, b = 'a' * 40, 'b' * 40

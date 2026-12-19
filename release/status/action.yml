@@ -1,0 +1,31 @@
+name: Tell a release's pull request how it's going
+description: >-
+  Keeps one comment on the pull request that released a version: a link to
+  approve it once it's built, then where to get it, or what failed. Run it on
+  the release tag, with state ready after the build and state done after
+  everything else.
+inputs:
+  tag:
+    description: The release tag.
+    required: true
+  state:
+    description: ready once the release waits for approval; done when the run's other jobs have finished, however they went.
+    required: true
+  links:
+    description: >-
+      Where else the release is published, one "NAME URL" per line, with {tag}
+      and {version} filled in. Its GitHub release is always linked.
+    default: ""
+  token:
+    description: A token that can comment on pull requests and read Actions runs (the job's own token).
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        TAG: ${{ inputs.tag }}
+        STATE: ${{ inputs.state }}
+        LINKS: ${{ inputs.links }}
+      run: python3 "$GITHUB_ACTION_PATH/status.py"
