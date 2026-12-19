@@ -23,7 +23,10 @@ tag=$(awk '/^## v[0-9]/ { print $2; exit }' "$changelog")
 own=${TAG_NAME:-}
 [ -n "$own" ] || own='{tag}'
 own=$(printf '%s\n' "$own" | sed "s|{tag}|$tag|")
-[ -z "$(git ls-remote --tags origin "refs/tags/$own")" ] || { echo "$own is already released; nothing to tag."; exit 0; }
+# The bare version counts too: a release from before TAG_NAME was set isn't released again.
+for released in "$own" "$tag"; do
+  [ -z "$(git ls-remote --tags origin "refs/tags/$released")" ] || { echo "$released is already released; nothing to tag."; exit 0; }
+done
 commit=$(git rev-parse HEAD)
 git merge-base --is-ancestor "$commit" "origin/$main" || fail "$commit isn't on $main."
 "$(dirname "$0")/../notes/notes.sh" "$tag" "$changelog" > /dev/null
