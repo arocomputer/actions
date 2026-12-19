@@ -64,7 +64,7 @@ updates:
     labels: [dependencies]
     patterns: ["*"]
     multi-ecosystem-group: dependencies
-  - package-ecosystem: npm
+  - package-ecosystem: bun # or npm, whichever lockfile the repository keeps
     directory: /
     labels: [dependencies]
     patterns: ["*"]
