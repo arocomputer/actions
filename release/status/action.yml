@@ -6,7 +6,7 @@ description: >-
   everything else.
 inputs:
   tag:
-    description: The release tag.
+    description: The release tag, such as v1.2.0 or ts/v1.2.0.
     required: true
   state:
     description: ready once the release waits for approval; done when the run's other jobs have finished, however they went.

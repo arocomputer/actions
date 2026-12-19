@@ -11,6 +11,11 @@ inputs:
       Other tags for the same commit, one per line, with {tag} standing for the
       version, such as go/{tag} for a Go module in a subfolder.
     default: ""
+  name:
+    description: >-
+      The release's own tag, which starts the release workflow, with {tag}
+      standing for the version: ts/{tag} when every tag sits under a folder.
+    default: "{tag}"
   changelog:
     description: The changelog.
     default: CHANGELOG.md
@@ -30,6 +35,7 @@ runs:
         GH_TOKEN: ${{ inputs.token }}
         DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         ALSO: ${{ inputs.also }}
+        TAG_NAME: ${{ inputs.name }}
         CHANGELOG: ${{ inputs.changelog }}
         CI: ${{ inputs.ci }}
       run: |

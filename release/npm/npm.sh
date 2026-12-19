@@ -2,7 +2,8 @@
 # Publishes a package tarball to npm by trusted publishing, so the workflow needs
 # no npm token: npm trusts the workflow file and environment named in the
 # package's settings, and attaches provenance. The tarball must hold the tag's
-# version. A pre-release (vX.Y.Z-suffix) goes under "next", leaving "latest" alone.
+# version, which is the tag without any folders it sits under (ts/v1.2.0 is
+# 1.2.0). A pre-release (vX.Y.Z-suffix) goes under "next", leaving "latest" alone.
 # Rerunning is safe: if npm already serves these exact bytes it stops there, and
 # if it serves different ones under that version it fails. After publishing it
 # waits until npm serves the same bytes.
@@ -10,7 +11,7 @@
 set -eu
 fail() { echo "$*" >&2; exit 1; }
 [ "$#" -eq 2 ] || fail 'usage: npm.sh TAG TARBALL'
-tag=$1 tarball=$2
+tag=${1##*/} tarball=$2
 [ -f "$tarball" ] || fail "No tarball at $tarball."
 # An absolute path, so npm can't read dist/x.tgz as a GitHub shorthand.
 tarball="$(cd "$(dirname "$tarball")" && pwd)/$(basename "$tarball")"

@@ -5,7 +5,8 @@ built, so the comment links the run that waits for approval and mentions whoever
 merged the pull request, and with "done" at the end, when the comment becomes
 where to get the release, or which jobs failed. The pull request is the merged
 one release/prepare opened, from the branch release/TAG; without one (a tag
-pushed by hand) there is nothing to tell.
+pushed by hand) there is nothing to tell. A tag under folders (ts/v1.2.0) is
+spoken of by its version, v1.2.0, which also names the pull request's branch.
 """
 import os
 import sys
@@ -18,7 +19,7 @@ MARKER = '<!-- release-status -->'
 
 
 def links(text, tag):
-    """The "NAME URL" lines of the links input as Markdown, with {tag} and {version} filled in."""
+    """The "NAME URL" lines of the links input as Markdown, with {tag} (vX.Y.Z) and {version} (X.Y.Z) filled in."""
     pairs = [line.rsplit(maxsplit=1) for line in text.splitlines() if line.strip()]
     return [f'[{name}]({url.replace("{tag}", tag).replace("{version}", tag.removeprefix("v"))})' for name, url in pairs]
 
@@ -38,7 +39,8 @@ def message(state, tag, run, page, merger, jobs, places):
 
 
 def main():
-    repository, tag, run = (os.environ[name] for name in ('GITHUB_REPOSITORY', 'TAG', 'GITHUB_RUN_ID'))
+    repository, ref, run = (os.environ[name] for name in ('GITHUB_REPOSITORY', 'TAG', 'GITHUB_RUN_ID'))
+    tag = ref.rsplit('/', 1)[-1]
     state = os.environ['STATE']
     if state not in {'ready', 'done'}:
         sys.exit(f'Unknown state {state}: use ready or done.')
@@ -54,7 +56,7 @@ def main():
         job for page in pages(f'repos/{repository}/actions/runs/{run}/attempts/{attempt}/jobs?per_page=100') for job in page['jobs']]
     server = os.environ.get('GITHUB_SERVER_URL', 'https://github.com')
     body = f'{MARKER}\n' + message(state, tag, f'{server}/{repository}/actions/runs/{run}',
-                                   f'{server}/{repository}/releases/tag/{tag}', merger, jobs,
+                                   f'{server}/{repository}/releases/tag/{quote(ref, safe="")}', merger, jobs,
                                    links(os.environ.get('LINKS', ''), tag)) + '\n'
     comments = f'repos/{repository}/issues/{number}/comments'
     mine = next((comment['id'] for page in pages(f'{comments}?per_page=100') for comment in page

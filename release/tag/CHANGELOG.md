@@ -4,6 +4,10 @@ What changed in `release/tag`, for someone using it. Its releases are tagged
 `release/tag/vX.Y.Z`; the [README](../../README.md#versions) says what each kind of
 number means.
 
+## v2.2.0
+
+The new `name` input names the release's own tag, with `{tag}` for the version: `ts/{tag}` tags `ts/v1.2.0` and no bare `v1.2.0`. Left out, the tag is the bare version, as before.
+
 ## v2.1.0
 
 Releases come from the repository's default branch, whatever its name, instead of always `main`.

@@ -1,11 +1,12 @@
 name: Release notes
 description: >-
   Writes a release's notes from its CHANGELOG.md section (the one headed
-  "## TAG", with anything after the tag ignored), failing unless there is
-  exactly one nonempty section for the tag.
+  "## VERSION", with anything after the version ignored), failing unless there
+  is exactly one nonempty section for it. The version is the tag, without any
+  folders it sits under (ts/v1.2.0 reads "## v1.2.0").
 inputs:
   tag:
-    description: The release tag, such as v1.2.0.
+    description: The release tag, such as v1.2.0 or ts/v1.2.0.
     required: true
   changelog:
     description: The changelog to read.
@@ -24,5 +25,5 @@ runs:
         CHANGELOG: ${{ inputs.changelog }}
       run: |
         set -euo pipefail
-        "$GITHUB_ACTION_PATH/notes.sh" "$TAG" "$CHANGELOG" > "$RUNNER_TEMP/notes.md"
+        "$GITHUB_ACTION_PATH/notes.sh" "${TAG##*/}" "$CHANGELOG" > "$RUNNER_TEMP/notes.md"
         echo "file=$RUNNER_TEMP/notes.md" >> "$GITHUB_OUTPUT"

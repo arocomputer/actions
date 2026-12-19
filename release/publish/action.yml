@@ -1,13 +1,16 @@
 name: Publish a release
 description: >-
   Publishes a GitHub release for an existing tag, with the given files and
-  notes. A tag with a suffix (v1.2.0-rc.1) is published as a pre-release, which
+  notes. A version with a suffix (v1.2.0-rc.1) is published as a pre-release, which
   "latest" and Homebrew formulas skip. Rerunning is safe: a release that already
   exists, even half-finished, gets the files and notes again.
 inputs:
   tag:
     description: The release tag.
     required: true
+  title:
+    description: The release's title; the tag unless set, such as "v1.2.0" for the tag ts/v1.2.0.
+    default: ""
   files:
     description: The files to attach, one path or glob per line, or none.
     default: ""
@@ -24,6 +27,7 @@ runs:
       env:
         GH_TOKEN: ${{ inputs.token }}
         TAG: ${{ inputs.tag }}
+        TITLE: ${{ inputs.title || inputs.tag }}
         FILES: ${{ inputs.files }}
         NOTES: ${{ inputs.notes }}
       run: |
@@ -38,9 +42,9 @@ runs:
         # A rerun after a later step failed, or after an upload broke off, finds the release there.
         if gh release view "$TAG" > /dev/null 2>&1; then
           [ "${#files[@]}" -eq 0 ] || gh release upload "$TAG" "${files[@]}" --clobber
-          gh release edit "$TAG" --verify-tag --title "$TAG" --notes-file "$NOTES" --draft=false
+          gh release edit "$TAG" --verify-tag --title "$TITLE" --notes-file "$NOTES" --draft=false
           exit 0
         fi
         flags=()
-        case "$TAG" in *-*) flags+=(--prerelease) ;; esac
-        gh release create "$TAG" "${files[@]}" --verify-tag --title "$TAG" --notes-file "$NOTES" "${flags[@]}"
+        case "${TAG##*/}" in *-*) flags+=(--prerelease) ;; esac
+        gh release create "$TAG" "${files[@]}" --verify-tag --title "$TITLE" --notes-file "$NOTES" "${flags[@]}"
