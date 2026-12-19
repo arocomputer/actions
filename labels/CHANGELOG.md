@@ -4,6 +4,12 @@ What changed in `labels`, for someone using it. Its releases are tagged
 `labels/vX.Y.Z`; the [README](../README.md#versions) says what each kind of
 number means.
 
+## v1.1.0
+
+An area named with a prefix of its own, such as `go: protocols`, becomes that
+label as written instead of `area: go: protocols`, so a repository can label by
+client or product. Names without a prefix still become `area: NAME`.
+
 ## v1.0.0
 
 The first release of `labels` on its own tag. It works exactly as in

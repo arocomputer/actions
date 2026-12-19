@@ -2,7 +2,8 @@
 
 Labels as things arrive, from `.github/labels.json` on the default branch:
 
-- A pull request gets `area: NAME` for each area whose paths it changes, a label
+- A pull request gets `area: NAME` for each area whose paths it changes (or the
+  name itself when it has a prefix of its own, such as `go: protocols`), a label
   from `paths` for each that matches, `ci` for workflow and Dependabot changes,
   `documentation` when it only changes docs, and `breaking` for a conventional
   title with `!` (`feat!: ...`). Dependabot's own pull requests are skipped; its

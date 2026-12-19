@@ -26,6 +26,11 @@ lilac, teal, apricot, violet) in the order `labels.json` lists them, or the
 `color` an area gives. macOS, Linux, Windows, iOS and Android each have one
 color everywhere.
 
+An area named with a prefix of its own is its label as written, so a repository
+with more than one client can label by client: `"go: protocols"` becomes
+`go: protocols`, not `area: go: protocols`. The prefix is one lowercase word
+followed by a colon and a space.
+
 The set lives in [set.json](set.json). Another project can bring its own in the
 same shape with the `set` input. A repository adds its own
 areas, platforms and path rules in `.github/labels.json`:

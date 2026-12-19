@@ -7,8 +7,9 @@ the repository's own:
      "platforms": ["macOS", "Linux"],
      "paths": {"security": ["src/auth/**"]}}
 
-Areas become "area: NAME", each in its own color from the set's area palette in
-the order labels.json lists them, or the "color" an area gives; platforms become
+Areas become "area: NAME", or the name itself when it has a prefix of its own
+("go: protocols"), each in its own color from the set's area palette in the order
+labels.json lists them, or the "color" an area gives; platforms become
 "platform: NAME" in the set's color for that platform. paths are for the triage
 action. Each run creates what's missing, fixes colors and descriptions, renames old
 names in place (so issues keep them), and deletes retired labels, but never one still
@@ -24,7 +25,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'lib'))
 from github import pages, request
 
 HERE = Path(__file__).parent
-NAME = re.compile(r'^[a-z0-9][a-z0-9 .+-]*$')
+NAME = re.compile(r'^([a-z0-9][a-z0-9.+-]*: )?[a-z0-9][a-z0-9 .+-]*$')
+
+
+def area_label(name):
+    """An area's label: "area: NAME", or the name itself when it carries its own prefix."""
+    return name if ': ' in name else f'area: {name}'
 
 
 def wanted(shared, config):
@@ -33,9 +39,11 @@ def wanted(shared, config):
     palette = shared['areas']
     for i, (name, area) in enumerate(config.get('areas', {}).items()):
         if not NAME.match(name):
-            raise ValueError(f'area names are lowercase words: {name!r}')
+            raise ValueError(f'area names are lowercase words, with an optional "prefix: ": {name!r}')
+        if area_label(name) in labels:
+            raise ValueError(f'area is already a label in the set: {name!r}')
         color = area.get('color') or palette[i % len(palette)]
-        labels[f'area: {name}'] = (color.lower(), area.get('description', ''))
+        labels[area_label(name)] = (color.lower(), area.get('description', ''))
     for i, name in enumerate(config.get('platforms', [])):
         color = shared['platforms'].get(name) or palette[-1 - i % len(palette)]
         labels[f'platform: {name}'] = (color, f'Happens only on {name}')
@@ -46,10 +54,11 @@ def wanted(shared, config):
 
 
 def renames(shared, config):
-    """Old name -> new name: the shared renames, and "area:x" -> "area: x" for configured areas."""
+    """Old name -> new name: the shared renames, and "area:x" -> "area: x" for unprefixed areas."""
     result = dict(shared['renamed'])
     for name in config.get('areas', {}):
-        result[f'area:{name}'] = f'area: {name}'
+        if area_label(name) != name:
+            result[f'area:{name}'] = f'area: {name}'
     return result
 
 

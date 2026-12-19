@@ -20,6 +20,11 @@ class PullRequestTest(unittest.TestCase):
         self.assertEqual(for_pull_request(CONFIG, 'fix: keys', ['internal/tui/keys.go', 'internal/auth/token.go']),
                          {'area: tui', 'security'})
 
+    def test_an_area_with_its_own_prefix_is_the_label(self):
+        config = {'areas': {'go: protocols': {'paths': ['go/**']}}}
+        self.assertEqual(for_pull_request(config, 'fix: x', ['go/chat.go']), {'go: protocols'})
+        self.assertEqual(for_issue(config, '### Area\n\nGo: protocols\n'), {'go: protocols'})
+
     def test_workflow_changes_are_ci(self):
         self.assertEqual(for_pull_request(CONFIG, 'ci: x', ['.github/workflows/ci.yml']), {'ci'})
 
