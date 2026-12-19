@@ -29,7 +29,13 @@ awk -v heading="## $tag · $(date -u +%Y-%m-%d)" '
 mv "$changelog.new" "$changelog"
 git add -- "$changelog"
 if [ -n "$manifest" ]; then
-  (cd "$(dirname "$manifest")" && npm pkg set version="${tag#v}")
+  # Only the version changes; npm pkg set would reformat the whole file.
+  awk -v version="${tag#v}" '
+    !done && sub(/"version": *"[^"]*"/, "\"version\": \"" version "\"") { done = 1 }
+    { print }
+    END { exit !done }
+  ' "$manifest" > "$manifest.new" || fail "$manifest has no version to set."
+  mv "$manifest.new" "$manifest"
   git add -- "$manifest"
 fi
 git commit -qm "release: $tag"

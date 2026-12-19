@@ -175,11 +175,12 @@ class PrepareTest(MainTest):
                          r'^# Changelog\n\n## Unreleased\n\n## v1\.1\.0 · \d{4}-\d\d-\d\d\n\nFaster\.\n\n## v1\.0\.0\n\nFirst\.\n$')
         self.assertEqual(self.log.read_text(), 'pr create\n')
 
-    def test_sets_the_version_of_a_named_package(self):
-        (self.clone / 'package.json').write_text('{"name": "x", "version": "1.0.0"}')
+    def test_sets_only_the_version_of_a_named_package(self):
+        (self.clone / 'package.json').write_text('{\n  "name": "x",\n  "version": "1.0.0",\n  "files": ["a", "b"]\n}\n')
         self.main(self.NOTES)
         self.assertEqual(self.prepare('v1.1.0', 'package.json').returncode, 0)
-        self.assertEqual(json.loads(self.proposed('package.json'))['version'], '1.1.0')
+        self.assertEqual(self.proposed('package.json'),
+                         '{\n  "name": "x",\n  "version": "1.1.0",\n  "files": ["a", "b"]\n}\n')
 
     def test_again_rebuilds_the_branch_from_main_and_keeps_its_pull_request(self):
         self.main(self.NOTES)
