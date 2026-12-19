@@ -59,8 +59,8 @@ Copy them from this repository's `.husky/`.
   builds belong in `./x check` and CI. Leave it out when the only such check is
   slow, as in a macOS build.
 
-Install them once per clone: `./x hooks` (`npx --yes husky@9.1.7`) where there's
-an `./x`; in a Node repository, Husky as an exact dev dependency with
+Install them once per clone: `./x hooks` (`bunx husky@9.1.7`) where there's
+an `./x`; in a Bun or Node repository, Husky as an exact dev dependency with
 `"prepare": "husky"`, so installing dependencies installs the hooks. Say which
 in the repository's setup docs. Keep `.husky/` at the root, not in `.github/`:
 hooks run on people's machines, and `.github/` holds what GitHub reads.

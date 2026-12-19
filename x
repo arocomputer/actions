@@ -12,6 +12,9 @@ cd "$(dirname "$0")"
 tools=target/tools
 
 run_test() {
+  # In a hook, git points these at this repository, and the tests' own git
+  # commands would change it instead of their temporary ones.
+  unset $(git rev-parse --local-env-vars)
   for dir in $(find . -name 'test_*.py' -not -path './.git/*' -not -path './target/*' -exec dirname {} \; | sort -u); do
     echo "== $dir"
     (cd "$dir" && python3 -m unittest discover -q -p 'test_*.py')
@@ -40,6 +43,6 @@ case ${1:-help} in
   secrets) run_secrets ;;
   versions) run_versions ;;
   check) run_test; run_lint; run_secrets; run_versions ;;
-  hooks) npx --yes husky@9.1.7 ;;
+  hooks) bunx husky@9.1.7 ;;
   *) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac
