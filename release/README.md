@@ -1,6 +1,6 @@
 # `release`
 
-Seven actions for the parts every release shares. The repository keeps what's
+Eight actions for the parts every release shares. The repository keeps what's
 its own: how it builds and tests, and how its formula installs.
 
 ## Releasing a version
@@ -10,7 +10,9 @@ its own: how it builds and tests, and how its formula installs.
    A pull request opens with the changelog's Unreleased notes under that version.
 2. **Merge it.** That's the release: once CI passes on main, the version is
    tagged, checked and built.
-3. **Approve it.** The job that publishes waits in the `Release` environment.
+3. **Approve it.** Once everything is built, a comment on the pull request links
+   the run that waits for you. The comment then says where to get the release, or
+   what failed.
 
 To pick up changes merged after the pull request opened, run the first step
 again with the same version. If tagging fails, rerun the failed run. If
@@ -40,6 +42,12 @@ it after CI passes on main, and on the tag, where it checks, builds and publishe
   after the tag in the heading, such as a date, is ignored.
 - **`release/publish`** creates the GitHub release with the files and notes; a
   tag with a suffix becomes a pre-release.
+- **`release/status`** keeps one comment on the release's pull request. With
+  `state: ready`, after the build, it mentions whoever merged it and links the run
+  to approve; with `state: done`, after everything else, it says where to get the
+  release or which jobs failed. `links` adds places besides the GitHub release, one
+  `NAME URL` per line with `{tag}` and `{version}` filled in. Let its jobs fail
+  without failing the release (`continue-on-error`).
 - **`release/npm`** publishes a package tarball (from `npm pack`) to npm by
   [trusted publishing](https://docs.npmjs.com/trusted-publishers): no npm token,
   and npm attaches provenance. The tarball must hold the tag's version; a
@@ -108,6 +116,34 @@ check:
     - uses: arocomputer/actions/release/check@<commit> # release/check/v1.0.0
       with:
         tag: ${{ github.ref_name }}
+        token: ${{ github.token }}
+# After the repository's build; here, after check.
+ready:
+  needs: check
+  continue-on-error: true
+  permissions:
+    actions: read
+    pull-requests: write
+  steps:
+    - uses: arocomputer/actions/release/status@<commit> # release/status/v1.0.0
+      with:
+        tag: ${{ github.ref_name }}
+        state: ready
+        token: ${{ github.token }}
+done:
+  needs: [check, release]
+  if: always() && github.event_name == 'push'
+  continue-on-error: true
+  permissions:
+    actions: read
+    pull-requests: write
+  steps:
+    - uses: arocomputer/actions/release/status@<commit> # release/status/v1.0.0
+      with:
+        tag: ${{ github.ref_name }}
+        state: done
+        links: |
+          npm https://www.npmjs.com/package/tool/v/{version}
         token: ${{ github.token }}
 release:
   needs: check

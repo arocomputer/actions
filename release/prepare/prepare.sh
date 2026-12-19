@@ -4,7 +4,7 @@
 # them, and sets MANIFEST's version when one is named (a package.json). Merging
 # it is the release: release/tag tags the version once CI passes on main.
 # Running it again for the same version rebuilds the branch from the current
-# main and keeps the open pull request.
+# main and refreshes the open pull request, whose description holds the notes.
 # Run it in a checkout of main with git's identity configured, an origin it can
 # push to and GH_TOKEN set.
 # usage: prepare.sh TAG CHANGELOG [MANIFEST]
@@ -18,7 +18,7 @@ printf '%s\n' "$tag" | grep -Eq '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-
 [ -z "$(git ls-remote --tags origin "refs/tags/$tag")" ] || fail "$tag is already released."
 awk -v tag="$tag" '/^## / && $2 == tag { found = 1 } END { exit found }' "$changelog" ||
   fail "$changelog already has a $tag section; its pull request has merged."
-"$(dirname "$0")/../notes/notes.sh" Unreleased "$changelog" > /dev/null
+notes=$("$(dirname "$0")/../notes/notes.sh" Unreleased "$changelog")
 
 branch="release/$tag"
 git checkout -q -B "$branch"
@@ -40,8 +40,16 @@ if [ -n "$manifest" ]; then
 fi
 git commit -qm "release: $tag"
 git push -q --force origin "HEAD:refs/heads/$branch"
-if [ -z "$(gh pr list --head "$branch" --state open --json number -q '.[].number')" ]; then
-  gh pr create --base main --head "$branch" --title "release: $tag" --body "Merging this releases $tag. Once CI passes on main, the version is tagged and built, then waits for approval in the Release environment before anything is published.
+body="**Merge this to release $tag.** Once it's built, a comment here links you to the approval. Nothing is published before you approve it.
 
-To change the notes, edit the changelog on this branch. To leave it for later, close this pull request."
+$notes
+
+---
+
+<sub>To change these notes, edit $changelog on this branch. Not ready? Close this pull request.</sub>"
+open=$(gh pr list --head "$branch" --state open --json number -q '.[].number')
+if [ -z "$open" ]; then
+  gh pr create --base main --head "$branch" --title "release: $tag" --body "$body"
+else
+  gh api -X PATCH "repos/{owner}/{repo}/pulls/$open" -f body="$body" --silent
 fi

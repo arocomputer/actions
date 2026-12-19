@@ -22,6 +22,7 @@ repository.
 | [`release/check`](release/)   | Checks a release tag before anything is built                    |
 | [`release/notes`](release/)   | Writes a release's notes from its changelog section              |
 | [`release/publish`](release/) | Publishes the GitHub release                                     |
+| [`release/status`](release/)  | Links the approval, then the result, on a release's pull request |
 | [`release/npm`](release/)     | Publishes the release's package to npm, with no token            |
 | [`release/formula`](release/) | Puts the release's Homebrew formula in a tap                     |
 | [`docs`](docs/)               | Asks aro.computer to publish an Aro product's docs and changelog |
@@ -87,7 +88,7 @@ the Python actions use the runner's own Python 3 and `gh`.
 | Some repositories                               | When                                                                                                             |
 | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | [`docs`](docs/)                                 | The product's docs and changelog appear on aro.computer.                                                         |
-| [`release/prepare`, `tag`, `check`, `notes`, `publish`](release/) | The repository publishes GitHub releases from `vX.Y.Z` tags.                                                     |
+| [`release/prepare`, `tag`, `check`, `notes`, `publish`, `status`](release/) | The repository publishes GitHub releases from `vX.Y.Z` tags.                                                     |
 | [`release/npm`](release/)                       | Its releases publish a package to npm.                                                                           |
 | [`release/formula`](release/)                   | Its releases install with Homebrew from [arocomputer/homebrew-tap](https://github.com/arocomputer/homebrew-tap). |
 

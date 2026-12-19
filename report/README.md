@@ -1,7 +1,8 @@
 # `report`
 
 Keeps one issue open per watched workflow that's failing on the default branch,
-updates it on repeat failures and closes it when the workflow passes. Pull
+naming the jobs and steps that failed, updates it on repeat failures and closes it,
+with a link to the run that fixed it, when the workflow passes. Pull
 request runs, forks, cancellations and superseded runs change nothing. It reads
 run metadata only.
 

@@ -7,7 +7,13 @@ from report import report
 REPO = 'owner/site'
 RUN = {'name': 'Deploy', 'event': 'push', 'head_branch': 'main', 'head_repository': {'full_name': REPO},
        'conclusion': 'failure', 'head_sha': 'a'*40, 'id': 7, 'workflow_id': 10, 'run_attempt': 1,
-       'run_number': 4, 'html_url': 'https://github.com/owner/site/actions/runs/7'}
+       'run_number': 4, 'html_url': 'https://github.com/owner/site/actions/runs/7',
+       'head_commit': {'message': 'fix: ask @types/node\n\nMore.'}}
+
+
+JOBS = [{'jobs': [{'name': 'build', 'conclusion': 'success', 'html_url': 'https://x/1'},
+                  {'name': 'tests (linux)', 'conclusion': 'failure', 'html_url': 'https://x/2',
+                   'steps': [{'name': 'Set up', 'conclusion': 'success'}, {'name': 'Run tests', 'conclusion': 'failure'}]}]}]
 
 
 def event(run=RUN):
@@ -34,18 +40,34 @@ class ReporterTests(unittest.TestCase):
             self.assertTrue(all(len(call.args) == 1 for call in api.call_args_list))
 
     def test_failure_creates_one_unlabelled_issue(self):
-        with patch('report.request', side_effect=[{'sha': 'a'*40}, {'workflow_runs': [RUN]}, {}]) as api, patch('report.pages', return_value=[[]]):
+        with patch('report.request', side_effect=[{'sha': 'a'*40}, {'workflow_runs': [RUN]}, {}]) as api, patch('report.pages', side_effect=[[[]], JOBS]):
             report(REPO, event())
         self.assertEqual(api.call_args.args[1], 'POST')
         self.assertNotIn('labels', api.call_args.args[2])
 
-    def test_failure_reopens_existing_issue_and_success_closes_it(self):
-        for conclusion, state, expected in [('failure', 'closed', 'open'), ('success', 'open', 'closed')]:
-            run = RUN | {'conclusion': conclusion}
-            with patch('report.request', side_effect=[{'sha': 'a'*40}, {'workflow_runs': [run]}, {}]) as api, patch('report.pages', return_value=[[issue(state)]]):
-                report(REPO, event(run))
-            self.assertEqual(api.call_args.args[:2], (f'repos/{REPO}/issues/2', 'PATCH'))
-            self.assertEqual(api.call_args.args[2]['state'], expected)
+    def test_failure_names_the_failed_job_step_and_commit(self):
+        with patch('report.request', side_effect=[{'sha': 'a'*40}, {'workflow_runs': [RUN]}, {}]) as api, patch('report.pages', side_effect=[[[]], JOBS]):
+            report(REPO, event())
+        payload = api.call_args.args[2]
+        self.assertEqual(payload['title'], 'Deploy is failing on main')
+        self.assertIn('- **tests (linux)** failed at **Run tests** · [see the log](https://x/2)', payload['body'])
+        self.assertNotIn('**build**', payload['body'])
+        self.assertIn('`fix: ask @types/node`', payload['body'])
+
+    def test_failure_reopens_existing_issue(self):
+        with patch('report.request', side_effect=[{'sha': 'a'*40}, {'workflow_runs': [RUN]}, {}]) as api, patch('report.pages', side_effect=[[[issue('closed')]], JOBS]):
+            report(REPO, event())
+        self.assertEqual(api.call_args.args[:2], (f'repos/{REPO}/issues/2', 'PATCH'))
+        self.assertEqual(api.call_args.args[2]['state'], 'open')
+
+    def test_success_says_which_run_fixed_it_and_closes_the_issue(self):
+        run = RUN | {'conclusion': 'success'}
+        with patch('report.request', side_effect=[{'sha': 'a'*40}, {'workflow_runs': [run]}, {}, {}]) as api, patch('report.pages', return_value=[[issue()]]):
+            report(REPO, event(run))
+        comment, close = (call.args for call in api.call_args_list[-2:])
+        self.assertEqual(comment[:2], (f'repos/{REPO}/issues/2/comments', 'POST'))
+        self.assertIn(RUN['html_url'], comment[2]['body'])
+        self.assertEqual((close[0], close[2]['state']), (f'repos/{REPO}/issues/2', 'closed'))
 
     def test_healthy_run_without_incident_stays_quiet(self):
         run = RUN | {'conclusion': 'success'}
@@ -56,7 +78,7 @@ class ReporterTests(unittest.TestCase):
     def test_failed_release_gets_its_own_issue_though_main_moved_on(self):
         run = RUN | {'name': 'release', 'head_branch': 'v1.2.0'}
         main = RUN | {'id': 8, 'event': 'workflow_run', 'conclusion': 'success'}
-        with patch('report.request', side_effect=[{'workflow_runs': [main, run]}, {}]) as api, patch('report.pages', return_value=[[issue()]]):
+        with patch('report.request', side_effect=[{'workflow_runs': [main, run]}, {}]) as api, patch('report.pages', side_effect=[[[issue()]], JOBS]):
             report(REPO, event(run))
         path, method, payload = api.call_args.args
         self.assertEqual((path, method), (f'repos/{REPO}/issues', 'POST'))
@@ -72,12 +94,12 @@ class ReporterTests(unittest.TestCase):
     def test_next_good_release_closes_the_failed_ones_issue(self):
         run = RUN | {'name': 'release', 'head_branch': 'v1.2.1', 'conclusion': 'success'}
         failed = issue() | {'body': '<!-- infrastructure-workflow:10:release -->'}
-        with patch('report.request', side_effect=[{'workflow_runs': [run]}, {}]) as api, patch('report.pages', return_value=[[failed]]):
+        with patch('report.request', side_effect=[{'workflow_runs': [run]}, {}, {}]) as api, patch('report.pages', return_value=[[failed]]):
             report(REPO, event(run))
         self.assertEqual(api.call_args.args[2]['state'], 'closed')
 
     def test_docs_sync_started_by_a_product_reports_too(self):
         run = RUN | {'name': 'Sync docs', 'event': 'repository_dispatch'}
-        with patch('report.request', side_effect=[{'sha': 'a'*40}, {'workflow_runs': [run]}, {}]) as api, patch('report.pages', return_value=[[]]):
+        with patch('report.request', side_effect=[{'sha': 'a'*40}, {'workflow_runs': [run]}, {}]) as api, patch('report.pages', side_effect=[[[]], JOBS]):
             report(REPO, event(run))
         self.assertEqual(api.call_args.args[1], 'POST')

@@ -3,7 +3,8 @@
 The report action runs this from a workflow_run trigger, whose `workflows` list
 names what to watch. A failed run on the default branch, from a push, schedule,
 dispatch, manual run or another workflow, opens an issue (or reopens and updates
-its own); the next successful run closes it. A failed run on a version tag (vX.Y.Z)
+its own) naming the jobs and steps that failed; the next successful run closes it
+with a comment linking that run. A failed run on a version tag (vX.Y.Z)
 gets an issue of its own, which only a successful run on that tag or a newer one
 closes: main passing says nothing about a broken release. Pull request runs, forks,
 cancellations and runs that a newer run or attempt has replaced change nothing.
@@ -25,6 +26,26 @@ EVENTS = {'push', 'schedule', 'workflow_dispatch', 'repository_dispatch', 'workf
 def is_release(run):
     """Whether a run is for a pushed version tag, whose name GitHub gives as the branch."""
     return run['event'] == 'push' and bool(re.match(r'v\d+\.\d+\.\d+', run['head_branch'] or ''))
+
+
+def failures(repository, run):
+    """A line for each job that failed in a run, with the step it stopped at and a link to its log."""
+    attempt = run.get('run_attempt', 1)
+    jobs = [job for page in pages(f'repos/{repository}/actions/runs/{run["id"]}/attempts/{attempt}/jobs?per_page=100')
+            for job in page['jobs'] if job['conclusion'] in {'failure', 'timed_out'}]
+    lines = []
+    for job in jobs:
+        step = next((step['name'] for step in job.get('steps') or [] if step['conclusion'] in {'failure', 'timed_out'}), None)
+        lines.append(f'- **{job["name"]}**' + (f' failed at **{step}**' if step else ' failed')
+                     + f' · [see the log]({job["html_url"]})')
+    return lines or [f'- [See the run]({run["html_url"]})']
+
+
+def commit(repository, run):
+    """A run's commit as a link and its title, the title in code so it can't mention anyone."""
+    title = ((run.get('head_commit') or {}).get('message') or '').split('\n', 1)[0].replace('`', "'")
+    link = f'[{run["head_sha"][:7]}](https://github.com/{repository}/commit/{run["head_sha"]})'
+    return f'{link} `{title}`' if title else link
 
 
 def report(repository, event):
@@ -51,18 +72,19 @@ def report(repository, event):
     issue = max(issues, key=lambda item: item['number'], default=None)
     if run['conclusion'] == 'success':
         if issue and issue['state'] == 'open':
-            request(f'repos/{repository}/issues/{issue["number"]}', 'PATCH', {'state': 'closed', 'state_reason': 'completed'})
+            path = f'repos/{repository}/issues/{issue["number"]}'
+            request(f'{path}/comments', 'POST', {'body': f'Fixed: [run {run["run_number"]}]({run["html_url"]}) passed on {commit(repository, run)}.'})
+            request(path, 'PATCH', {'state': 'closed', 'state_reason': 'completed'})
         return
-    body = (f'{marker}\nThe **{run["name"]}** workflow failed on {run["head_branch"] if release else "the current default branch"}.\n\n'
-            f'[Inspect run #{run["run_number"]}]({run["html_url"]}). '
-            f'Repeated failures update this issue; a successful {"release" if release else "current run"} closes it.\n')
-    title = f'Release {run["head_branch"]} failed' if release else f'{run["name"]} infrastructure workflow is failing'
+    title = f'Release {run["head_branch"]} failed' if release else f'{run["name"]} is failing on {branch}'
+    body = '\n'.join([marker, *failures(repository, run), '',
+                      f'[Run {run["run_number"]}]({run["html_url"]}) on {commit(repository, run)}.', ''])
     payload = {'title': title, 'body': body, 'state': 'open'}
     if issue:
         if issue.get('body') != body or issue['state'] != 'open':
             request(f'repos/{repository}/issues/{issue["number"]}', 'PATCH', payload)
     else:
-        request(f'repos/{repository}/issues', 'POST', {'title': payload['title'], 'body': body})
+        request(f'repos/{repository}/issues', 'POST', {'title': title, 'body': body})
 
 
 if __name__ == '__main__':

@@ -5,8 +5,8 @@ with 1 update across multiple ecosystems") and its description ends in
 instructions about Dependabot itself. The updates action runs this on a checkout
 of the repository's default branch: it reads Dependabot's description and
 replaces the title and description with a table of the packages, their versions,
-release type, what uses them and links to their changes, keeping the release
-notes folded below. A description it already wrote carries MARKER and is left
+release type, what uses them and links to their changes, keeping each package's
+release notes in one fold below. A description it already wrote carries MARKER and is left
 alone; when Dependabot rewrites its own, the marker is gone and this describes
 the new one.
 """
@@ -23,6 +23,11 @@ MARKER = '<!-- described-update -->'
 UPDATE = re.compile(r'^Updates (?:the requirements on )?`([^`]+)` (?:from (\S+) )?to (\S+?)\.?$', re.M)
 SOURCE = re.compile(r'\[([^\]]+)\]\((https://[^)\s]+)\)')
 CHANGES = re.compile(r'href="(https://github\.com/[^"]+)">compare view</a>')
+# Where a package's notes came from, such as its GitHub releases page.
+NOTES = re.compile(r'Sourced from <a href="(https://[^"]+)">')
+# The line that opens each ecosystem's updates and links every package in it.
+BUMPS = re.compile(r'^Bumps .*$', re.M)
+FOLD = re.compile(r'<details>\s*<summary>(.*?)</summary>|<details>|</details>', re.S)
 PREFIX = re.compile(r'^([a-z]+(?:\([^)]*\))?!?): ')
 # Dependabot's closing text about itself, which the description drops.
 FOOTER = re.compile(r'^(?:---\s*)?(?:Dependabot will resolve|<details>\s*<summary>Dependabot commands)', re.M)
@@ -88,6 +93,27 @@ def uses(root):
     return found
 
 
+def unfold(notes):
+    """Dependabot's notes for one package as plain sections, "" if they say nothing.
+
+    Its folds (release notes, changelog) open up, under headings when there are
+    several, since the description folds the package as a whole; folds inside the
+    notes stay. The
+    commit list goes, because the table links to the changes.
+    """
+    out, depth, start, title = [], 0, 0, ''
+    for tag in FOLD.finditer(BUMPS.sub('', notes)):
+        if tag.group() == '</details>':
+            depth = max(depth - 1, 0)
+            if depth == 0 and title and title != 'Commits':
+                out.append((title, tag.string[start:tag.start()].strip()))
+        else:
+            if depth == 0:
+                start, title = tag.end(), (tag.group(1) or '').strip()
+            depth += 1
+    return out[0][1] if len(out) == 1 else '\n\n'.join(f'**{title}**\n\n{text}' for title, text in out)
+
+
 def names(updates):
     """The packages for a title: all of up to three, else the first two and a count."""
     shown = [u['name'] for u in updates]
@@ -102,7 +128,7 @@ def describe(title, body, roles):
         return None
     footer = FOOTER.search(body)
     text = body[:footer.start()] if footer else body
-    sources = dict(SOURCE.findall(text.split('\n', 1)[0]))
+    sources = dict(SOURCE.findall('\n'.join(BUMPS.findall(text))))
     found = list(UPDATE.finditer(text))
     if not found:
         return None
@@ -110,10 +136,11 @@ def describe(title, body, roles):
     for i, match in enumerate(found):
         name, old, new = match.groups()
         notes = text[match.end():found[i + 1].start() if i + 1 < len(found) else len(text)].strip()
-        changes = CHANGES.search(notes)
+        changes, published = CHANGES.search(notes), NOTES.search(notes)
         updates.append({'name': name, 'old': short(old), 'new': short(new), 'size': size(old, new),
                         'use': roles.get(name, 'Indirect'), 'source': sources.get(name),
-                        'changes': changes and changes.group(1), 'notes': notes})
+                        'changes': changes and changes.group(1), 'published': published and published.group(1),
+                        'notes': unfold(notes)})
 
     prefix = PREFIX.match(title)
     single = updates[0] if len(updates) == 1 else None
@@ -121,8 +148,9 @@ def describe(title, body, roles):
              + (f' to {single["new"]}' if single else ''))
     major = [u for u in updates if u['size'] == 'major']
     if major:
-        summary = (f'Includes a major update ({names(major)}), which can change behaviour: '
-                   'read its release notes before merging.')
+        links = [f'[{u["name"]} {u["new"]}]({link})' if (link := u['published'] or u['changes'] or u['source'])
+                 else f'{u["name"]} {u["new"]}' for u in major]
+        summary = f'**Read the release notes before merging:** {", ".join(links)} can change behaviour (major update).'
     elif single:
         summary = f'A {single["size"] or "version"} update.'
     else:

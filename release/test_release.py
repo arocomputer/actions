@@ -105,7 +105,7 @@ class CheckTest(unittest.TestCase):
 class MainTest(unittest.TestCase):
     """A clone of main whose origin takes pushes, with a fake gh that records what it was asked."""
 
-    GH = '#!/bin/sh\ncase "$1 $2" in "pr list") cat "$FAKE_OPEN" 2> /dev/null ;; *) echo "$1 $2" >> "$FAKE_LOG" ;; esac\n'
+    GH = '#!/bin/sh\ncase "$1 $2" in "pr list") cat "$FAKE_OPEN" 2> /dev/null || true ;; *) echo "$1 $2" >> "$FAKE_LOG"; printf "%s\\n" "$@" > "$FAKE_LOG.args" ;; esac\n'
 
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()
@@ -197,6 +197,7 @@ class PrepareTest(MainTest):
         self.assertRegex(self.proposed('CHANGELOG.md'),
                          r'^# Changelog\n\n## Unreleased\n\n## v1\.1\.0 · \d{4}-\d\d-\d\d\n\nFaster\.\n\n## v1\.0\.0\n\nFirst\.\n$')
         self.assertEqual(self.log.read_text(), 'pr create\n')
+        self.assertIn('\n\nFaster.\n\n', (self.root / 'log.args').read_text())
 
     def test_sets_only_the_version_of_a_named_package(self):
         (self.clone / 'package.json').write_text('{\n  "name": "x",\n  "version": "1.0.0",\n  "files": ["a", "b"]\n}\n')
@@ -205,7 +206,7 @@ class PrepareTest(MainTest):
         self.assertEqual(self.proposed('package.json'),
                          '{\n  "name": "x",\n  "version": "1.1.0",\n  "files": ["a", "b"]\n}\n')
 
-    def test_again_rebuilds_the_branch_from_main_and_keeps_its_pull_request(self):
+    def test_again_rebuilds_the_branch_from_main_and_refreshes_its_pull_request(self):
         self.main(self.NOTES)
         self.prepare('v1.1.0')
         self.open.write_text('7\n')
@@ -213,7 +214,8 @@ class PrepareTest(MainTest):
         result = self.prepare('v1.1.0')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('Smaller.', self.proposed('CHANGELOG.md'))
-        self.assertEqual(self.log.read_text(), 'pr create\n')
+        self.assertEqual(self.log.read_text(), 'pr create\napi -X\n')
+        self.assertIn('Smaller.', (self.root / 'log.args').read_text())
 
     def test_refuses_a_bad_version_another_branch_no_notes_or_one_already_out(self):
         self.main(self.NOTES)
