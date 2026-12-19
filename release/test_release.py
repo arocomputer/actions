@@ -79,51 +79,129 @@ class CheckTest(unittest.TestCase):
         self.assertIn("isn't a release tag", self.check('release-1', 'on-main').stderr)
 
 
-class TagTest(unittest.TestCase):
-    """tag.sh with CI skipped, in a clone of main whose origin takes the pushed tags."""
+class MainTest(unittest.TestCase):
+    """A clone of main whose origin takes pushes, with a fake gh that records what it was asked."""
+
+    GH = '#!/bin/sh\ncase "$1 $2" in "pr list") cat "$FAKE_OPEN" 2> /dev/null ;; *) echo "$1 $2" >> "$FAKE_LOG" ;; esac\n'
 
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()
-        root = Path(self.dir.name)
-        self.origin, self.clone = root / 'origin', root / 'clone'
+        self.root = Path(self.dir.name)
+        self.origin, self.clone = self.root / 'origin', self.root / 'clone'
         self.git = lambda *a, cwd=self.clone: run('git', '-c', 'core.hooksPath=/dev/null', '-c', 'user.name=t', '-c', 'user.email=t@t', *a, cwd=cwd)
-        self.origin.mkdir()
-        self.git('init', '-q', '-b', 'main', cwd=self.origin)
-        (self.origin / 'CHANGELOG.md').write_text(CHANGELOG)
-        self.git('add', '-A', cwd=self.origin); self.git('commit', '-qm', 'one', cwd=self.origin)
-        self.git('config', 'receive.denyCurrentBranch', 'ignore', cwd=self.origin)
-        run('git', 'clone', '-q', str(self.origin), str(self.clone))
-        self.head = self.git('rev-parse', 'HEAD').stdout.strip()
+        self.git('init', '-q', '--bare', '-b', 'main', str(self.origin), cwd=self.root)
+        self.git('clone', '-q', str(self.origin), str(self.clone), cwd=self.root)
+        self.git('checkout', '-q', '-b', 'main')
+        (self.root / 'bin').mkdir()
+        (self.root / 'bin/gh').write_text(self.GH)
+        (self.root / 'bin/gh').chmod(0o755)
+        self.log, self.open = self.root / 'log', self.root / 'open'
 
     def tearDown(self):
         self.dir.cleanup()
 
-    def tag(self, *tags, commit=None, ref='refs/heads/main', dry='false'):
-        env = {'PATH': os.environ['PATH'], 'HOME': self.dir.name, 'GITHUB_REF': ref, 'GITHUB_SHA': self.head, 'DRY_RUN': dry,
+    def main(self, changelog):
+        """Puts a changelog on main."""
+        (self.clone / 'CHANGELOG.md').write_text(changelog)
+        self.git('add', '-A')
+        self.git('commit', '-qm', 'change')
+        self.git('push', '-q', 'origin', 'main')
+
+    def script(self, name, *args, ref='refs/heads/main'):
+        env = {'PATH': f'{self.root}/bin:{os.environ["PATH"]}', 'HOME': self.dir.name, 'GITHUB_REF': ref,
+               'FAKE_LOG': str(self.log), 'FAKE_OPEN': str(self.open),
                'GIT_AUTHOR_NAME': 't', 'GIT_AUTHOR_EMAIL': 't@t', 'GIT_COMMITTER_NAME': 't', 'GIT_COMMITTER_EMAIL': 't@t'}
-        return subprocess.run([str(HERE / 'tag/tag.sh'), commit or self.head, 'CHANGELOG.md', '', *tags],
-                              cwd=self.clone, env=env, text=True, capture_output=True)
+        return subprocess.run([str(HERE / name), *args], cwd=self.clone, env=env, text=True, capture_output=True)
 
-    def origin_tags(self):
-        return self.git('tag', cwd=self.origin).stdout.split()
+    def tags(self):
+        return sorted(self.git('tag', cwd=self.origin).stdout.split())
 
-    def test_pushes_every_tag_on_the_requested_commit(self):
-        result = self.tag('v1.1.0', 'go/v1.1.0')
+
+class TagTest(MainTest):
+    """tag.sh with CI skipped."""
+
+    def tag(self, *also):
+        return self.script('tag/tag.sh', 'CHANGELOG.md', '', *also)
+
+    def test_tags_the_newest_version_and_then_leaves_it_alone(self):
+        self.main('# Changelog\n\n## Unreleased\n\n' + CHANGELOG)
+        result = self.tag('go/{tag}')
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(sorted(self.origin_tags()), ['go/v1.1.0', 'v1.1.0'])
-        self.assertEqual(self.git('rev-list', '-n1', 'go/v1.1.0', cwd=self.origin).stdout.strip(), self.head)
+        self.assertEqual(self.tags(), ['go/v1.1.0', 'v1.1.0'])
+        tagged = self.git('rev-list', '-n1', 'go/v1.1.0', cwd=self.origin).stdout
+        self.assertEqual(tagged, self.git('rev-parse', 'HEAD').stdout)
+        self.main('# Changelog\n\n## Unreleased\n\nMore.\n\n' + CHANGELOG)
+        self.assertIn('already released', self.tag('go/{tag}').stdout)
+        self.assertEqual(self.tags(), ['go/v1.1.0', 'v1.1.0'])
 
-    def test_a_dry_run_tags_nothing(self):
-        self.assertEqual(self.tag('v1.1.0', dry='true').returncode, 0)
-        self.assertEqual(self.origin_tags(), [])
+    def test_a_changelog_with_no_version_yet_tags_nothing(self):
+        self.main('# Changelog\n\n## Unreleased\n\nFirst.\n')
+        self.assertEqual(self.tag().returncode, 0)
+        self.assertEqual(self.tags(), [])
 
-    def test_refuses_off_main_a_moved_main_an_existing_tag_or_no_notes(self):
-        self.assertIn('from main', self.tag('v1.1.0', ref='refs/heads/feature').stderr)
-        self.assertIn('Main moved', self.tag('v1.1.0', commit='0' * 40).stderr)
-        self.git('tag', 'v1.0.0', cwd=self.origin)
-        self.assertIn('already exists', self.tag('v1.0.0').stderr)
-        self.assertIn('needs exactly one nonempty', self.tag('v2.0.0').stderr)
-        self.assertEqual(self.origin_tags(), ['v1.0.0'])
+    def test_refuses_a_commit_off_main_or_a_version_without_notes(self):
+        self.main('# Changelog\n\n## v2.0.0\n\n## v1.0.0\n\nFirst.\n')
+        self.assertIn('needs exactly one nonempty', self.tag().stderr)
+        (self.clone / 'CHANGELOG.md').write_text(CHANGELOG)
+        self.git('commit', '-qam', 'not on main')
+        self.assertIn("isn't on main", self.tag().stderr)
+        self.assertEqual(self.tags(), [])
+
+    def test_a_tag_that_cannot_be_pushed_leaves_none_behind(self):
+        self.main(CHANGELOG)
+        self.git('tag', 'go/v1.1.0', cwd=self.origin)
+        self.assertNotEqual(self.tag('go/{tag}').returncode, 0)
+        self.assertEqual(self.tags(), ['go/v1.1.0'])
+
+
+class PrepareTest(MainTest):
+    """prepare.sh, up to the pull request it asks gh for."""
+
+    NOTES = '# Changelog\n\n## Unreleased\n\nFaster.\n\n## v1.0.0\n\nFirst.\n'
+
+    def prepare(self, tag, *manifest, **options):
+        result = self.script('prepare/prepare.sh', tag, 'CHANGELOG.md', *manifest, **options)
+        self.git('checkout', '-q', '-f', 'main')
+        return result
+
+    def proposed(self, path, tag='v1.1.0'):
+        return self.git('show', f'release/{tag}:{path}', cwd=self.origin).stdout
+
+    def test_proposes_the_unreleased_notes_as_the_version(self):
+        self.main(self.NOTES)
+        result = self.prepare('v1.1.0')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertRegex(self.proposed('CHANGELOG.md'),
+                         r'^# Changelog\n\n## Unreleased\n\n## v1\.1\.0 · \d{4}-\d\d-\d\d\n\nFaster\.\n\n## v1\.0\.0\n\nFirst\.\n$')
+        self.assertEqual(self.log.read_text(), 'pr create\n')
+
+    def test_sets_only_the_version_of_a_named_package(self):
+        (self.clone / 'package.json').write_text('{\n  "name": "x",\n  "version": "1.0.0",\n  "files": ["a", "b"]\n}\n')
+        self.main(self.NOTES)
+        self.assertEqual(self.prepare('v1.1.0', 'package.json').returncode, 0)
+        self.assertEqual(self.proposed('package.json'),
+                         '{\n  "name": "x",\n  "version": "1.1.0",\n  "files": ["a", "b"]\n}\n')
+
+    def test_again_rebuilds_the_branch_from_main_and_keeps_its_pull_request(self):
+        self.main(self.NOTES)
+        self.prepare('v1.1.0')
+        self.open.write_text('7\n')
+        self.main(self.NOTES.replace('Faster.', 'Faster.\nSmaller.'))
+        result = self.prepare('v1.1.0')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('Smaller.', self.proposed('CHANGELOG.md'))
+        self.assertEqual(self.log.read_text(), 'pr create\n')
+
+    def test_refuses_a_bad_version_another_branch_no_notes_or_one_already_out(self):
+        self.main(self.NOTES)
+        self.assertIn("isn't a release tag", self.prepare('1.1').stderr)
+        self.assertIn('from main', self.prepare('v1.1.0', ref='refs/heads/feature').stderr)
+        self.assertIn('already has a v1.0.0 section', self.prepare('v1.0.0').stderr)
+        self.git('tag', 'v1.1.0', cwd=self.origin)
+        self.assertIn('already released', self.prepare('v1.1.0').stderr)
+        self.main(CHANGELOG.replace('## v1.1.0', '## Unreleased\n\n## v1.1.0'))
+        self.assertIn('needs exactly one nonempty', self.prepare('v1.2.0').stderr)
+        self.assertFalse(self.log.exists())
 
 
 class NpmTest(unittest.TestCase):

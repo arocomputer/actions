@@ -1,0 +1,36 @@
+name: Prepare a release
+description: >-
+  Opens the pull request that releases a version, with its changelog section
+  and, for a package, its version set. Merging it is the release: release/tag
+  tags the version once CI passes on main. Run it from a workflow_dispatch on main.
+inputs:
+  tag:
+    description: The version to release, vX.Y.Z or vX.Y.Z-suffix for a pre-release.
+    required: true
+  changelog:
+    description: The changelog, with the release's notes under "## Unreleased".
+    default: CHANGELOG.md
+  manifest:
+    description: A package.json whose version the release sets, or empty.
+    default: ""
+  token:
+    description: >-
+      A token that can push branches and open pull requests; a bot's
+      (BOT_TOKEN), so CI runs on the pull request.
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        TAG: ${{ inputs.tag }}
+        CHANGELOG: ${{ inputs.changelog }}
+        MANIFEST: ${{ inputs.manifest }}
+      run: |
+        set -euo pipefail
+        user=$(gh api user --jq '"\(.login) \(.id)"')
+        git config user.name "${user% *}"
+        git config user.email "${user#* }+${user% *}@users.noreply.github.com"
+        gh auth setup-git
+        "$GITHUB_ACTION_PATH/prepare.sh" "$TAG" "$CHANGELOG" "$MANIFEST"

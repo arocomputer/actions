@@ -25,6 +25,7 @@ USES = {
     'triage': ['lib/github.py'],
     'updates': ['lib/github.py'],
     'release/check': ['release/notes/notes.sh'],
+    'release/prepare': ['release/notes/notes.sh'],
     'release/tag': ['release/notes/notes.sh'],
 }
 VERSION = re.compile(r'v\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?')

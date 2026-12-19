@@ -81,7 +81,7 @@ hooks run on people's machines, and `.github/` holds what GitHub reads.
   account) only where a push must start other workflows or reach another
   repository, and only from an environment, never as a repository secret:
 - Environments are split by what a job may do, the same in every repository:
-  - **`Automations`** acts as the bot on `main`: `docs`, `release/tag`. Only
+  - **`Automations`** acts as the bot on `main`: `docs`, `release/prepare`, `release/tag`. Only
     `main` can use it; no approval, since it runs unattended. It holds
     `BOT_TOKEN`. Its jobs set `deployment: false`, so they don't fill the
     repository's deployments with bot runs.

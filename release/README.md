@@ -1,21 +1,36 @@
 # `release`
 
-Six actions for the parts every release shares. The repository keeps what's
+Seven actions for the parts every release shares. The repository keeps what's
 its own: how it builds and tests, and how its formula installs.
 
-A release runs as one workflow, `release.yml`, in two passes. Someone asks for
-a version (`gh workflow run release.yml -f tag=vX.Y.Z -f commit=SHA`, or the
-repository's `release.sh`); **`release/tag`** checks main and pushes the tag with
-the bot's token, and that push starts the workflow again on the tag, which
-checks, builds and publishes.
+## Releasing a version
 
-- **`release/tag`** tags the main commit a release was requested for, once it's
-  main's head, CI passed on it, the changelog has notes for the tag and the tag
-  is new. `also` adds tags on the same commit, such as `go/vX.Y.Z` for a Go
-  module in a subfolder. `dry-run: true` checks and tags nothing. It pushes with
-  `token`, which must be a bot's (`BOT_TOKEN`): a tag pushed with the job's own
-  token starts no workflow.
+1. **Choose the version.** On GitHub, open Actions, then release, then
+   **Run workflow**, and type it (or `gh workflow run release.yml -f tag=vX.Y.Z`).
+   A pull request opens with the changelog's Unreleased notes under that version.
+2. **Merge it.** That's the release: once CI passes on main, the version is
+   tagged, checked and built.
+3. **Approve it.** The job that publishes waits in the `Release` environment.
 
+To pick up changes merged after the pull request opened, run the first step
+again with the same version. If tagging fails, rerun the failed run. If
+another commit lands before CI finishes on the release's, and CI cancels
+older runs, the version is tagged on that newer commit instead.
+
+## The actions
+
+One workflow, `release.yml`, runs three times: to open the pull request, to tag
+it after CI passes on main, and on the tag, where it checks, builds and publishes.
+
+- **`release/prepare`** opens the release's pull request: the changelog's
+  `## Unreleased` notes move under `## vX.Y.Z · DATE`, and `manifest` names a
+  `package.json` whose version to set. It pushes with `token`, which must be a
+  bot's (`BOT_TOKEN`), so CI runs on the pull request.
+- **`release/tag`** tags the checked-out main commit with its changelog's newest
+  version, if CI passed on it and the version has no tag yet; otherwise it does
+  nothing. `also` adds tags on the same commit, such as `go/{tag}` for a Go
+  module in a subfolder. It pushes with `token`, which must be a bot's: a tag
+  pushed with the job's own token starts no workflow. Check out with `fetch-depth: 0`.
 - **`release/check`** checks a tag before anything is built: `vX.Y.Z` (or
   `vX.Y.Z-suffix` for a pre-release), a nonempty `## vX.Y.Z` changelog section,
   CI passed on main, and where the tag sits. `mode: on-main` is for a tag on
@@ -37,15 +52,37 @@ checks, builds and publishes.
 
 ```yaml
 on:
-  push:
-    tags: ['v*']
   workflow_dispatch:
     inputs:
-      tag: { required: true, type: string }
-      commit: { required: true, type: string }
-      dry_run: { type: boolean, default: false }
-tag:
+      tag: { description: 'Version to release, such as v1.2.0', required: true, type: string }
+  workflow_run: # zizmor: ignore[dangerous-triggers] -- runs only after CI passed on a push to main, on main's own commit
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+  push:
+    tags: ['v*']
+prepare:
   if: github.event_name == 'workflow_dispatch'
+  environment:
+    name: Automations
+    deployment: false
+  permissions:
+    contents: read
+  steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+    - uses: arocomputer/actions/release/prepare@<commit> # release/prepare/v1.0.0
+      with:
+        tag: ${{ inputs.tag }}
+        token: ${{ secrets.BOT_TOKEN }}
+tag:
+  if: >-
+    github.event_name == 'workflow_run' &&
+    github.event.workflow_run.conclusion == 'success' &&
+    github.event.workflow_run.event == 'push' &&
+    github.event.workflow_run.head_branch == 'main' &&
+    github.event.workflow_run.head_repository.full_name == github.repository
   environment:
     name: Automations
     deployment: false
@@ -55,12 +92,11 @@ tag:
   steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
+        ref: ${{ github.event.workflow_run.head_sha }}
+        fetch-depth: 0
         persist-credentials: false
-    - uses: arocomputer/actions/release/tag@<commit> # release/tag/v1.0.0
+    - uses: arocomputer/actions/release/tag@<commit> # release/tag/v2.0.0
       with:
-        tag: ${{ inputs.tag }}
-        commit: ${{ inputs.commit }}
-        dry-run: ${{ inputs.dry_run }}
         token: ${{ secrets.BOT_TOKEN }}
 check:
   if: github.event_name == 'push'
@@ -72,7 +108,6 @@ check:
     - uses: arocomputer/actions/release/check@<commit> # release/check/v1.0.0
       with:
         tag: ${{ github.ref_name }}
-        mode: release-commit
         token: ${{ github.token }}
 release:
   needs: check
@@ -100,7 +135,7 @@ release:
         tag: ${{ github.ref_name }}
         tarball: dist/tool-${{ github.ref_name }}.tgz
     # For a Homebrew formula: the repository's own formula, then the tap.
-    - run: .github/release/formula.sh "$TAG" dist/checksums.txt > "$RUNNER_TEMP/tool.rb"
+    - run: scripts/release/formula.sh "$TAG" dist/checksums.txt > "$RUNNER_TEMP/tool.rb"
       env:
         TAG: ${{ github.ref_name }}
     - uses: arocomputer/actions/release/formula@<commit> # release/formula/v1.0.0
