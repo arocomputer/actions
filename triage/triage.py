@@ -3,7 +3,8 @@
 Reads the repository's .github/labels.json from the default branch through the API,
 never from the pull request, so it is safe on pull_request_target:
 
-- A pull request gets "area: NAME" for each area whose paths it changes, a label from
+- A pull request gets "area: NAME" for each area whose paths it changes (or the name
+  itself when it has a prefix of its own, such as "go: protocols"), a label from
   "paths" ({"security": ["src/auth/**"]}) for each that matches, "ci" for workflow and
   Dependabot changes, "documentation" when it changes only docs, and "breaking" for a
   conventional title with "!" ("feat!: ...").
@@ -50,12 +51,17 @@ def matches(path, globs):
     return any(pattern(glob).match(path) for glob in globs)
 
 
+def area_label(name):
+    """An area's label: "area: NAME", or the name itself when it carries its own prefix."""
+    return name if ': ' in name else f'area: {name}'
+
+
 def for_pull_request(config, title, files):
     """The labels a pull request's title and changed files earn."""
     labels = set()
     for name, area in config.get('areas', {}).items():
         if any(matches(f, area.get('paths', [])) for f in files):
-            labels.add(f'area: {name}')
+            labels.add(area_label(name))
     for label, globs in config.get('paths', {}).items():
         if any(matches(f, globs) for f in files):
             labels.add(label)
@@ -83,7 +89,7 @@ def for_issue(config, body):
     """The labels an issue form's Area and Platform answers name."""
     areas = {name.lower(): name for name in config.get('areas', {})}
     platforms = {name.lower(): name for name in config.get('platforms', [])}
-    labels = {f'area: {areas[a.lower()]}' for a in field(body, 'Area') if a.lower() in areas}
+    labels = {area_label(areas[a.lower()]) for a in field(body, 'Area') if a.lower() in areas}
     labels |= {f'platform: {platforms[p.lower()]}' for p in field(body, 'Platform') if p.lower() in platforms}
     return labels
 

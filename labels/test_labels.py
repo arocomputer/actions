@@ -50,6 +50,19 @@ class PlanTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             wanted(SHARED, {'areas': {'TUI': {}}})
 
+    def test_an_area_with_its_own_prefix_is_the_label(self):
+        config = {'areas': {'go: protocols': {}, 'fixtures': {}}}
+        labels = wanted(SHARED, config)
+        self.assertIn('go: protocols', labels)
+        self.assertNotIn('area: go: protocols', labels)
+        self.assertEqual(renames(SHARED, config).get('area:fixtures'), 'area: fixtures')
+        self.assertNotIn('area:go: protocols', renames(SHARED, config))
+
+    def test_a_prefixed_area_cannot_take_a_shared_label_or_a_malformed_prefix(self):
+        for name in ('status: ready', 'Go: protocols', 'go:protocols', 'go: ts: x'):
+            with self.assertRaises(ValueError, msg=name):
+                wanted(SHARED, {'areas': {name: {}}})
+
     def test_each_area_takes_the_next_palette_color_unless_it_names_one(self):
         areas = {'a': {}, 'b': {}, 'c': {'color': 'ABCDEF'}}
         colors = [wanted(SHARED, {'areas': areas})[f'area: {n}'][0] for n in 'abc']
