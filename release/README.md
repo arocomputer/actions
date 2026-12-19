@@ -31,7 +31,11 @@ it after CI passes on main, and on the tag, where it checks, builds and publishe
 - **`release/tag`** tags the checked-out main commit with its changelog's newest
   version, if CI passed on it and the version has no tag yet; otherwise it does
   nothing. `also` adds tags on the same commit, such as `go/{tag}` for a Go
-  module in a subfolder. It pushes with `token`, which must be a bot's: a tag
+  module in a subfolder. `name` puts the release's own tag under a folder too:
+  `ts/{tag}` with `also: go/{tag}` tags `ts/vX.Y.Z` and `go/vX.Y.Z` and no
+  bare version, for a repository with more than one client. Start the release
+  workflow on `ts/v*` then; the other release actions take that tag as it is
+  and read the version after the folder. It pushes with `token`, which must be a bot's: a tag
   pushed with the job's own token starts no workflow. Check out with `fetch-depth: 0`.
 - **`release/check`** checks a tag before anything is built: `vX.Y.Z` (or
   `vX.Y.Z-suffix` for a pre-release), a nonempty `## vX.Y.Z` changelog section,

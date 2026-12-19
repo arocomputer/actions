@@ -15,18 +15,19 @@ def job(name, conclusion):
 
 
 class StatusTest(unittest.TestCase):
-    def tell(self, state, pulls=PULLS, jobs=(), comments=()):
+    def tell(self, state, pulls=PULLS, jobs=(), comments=(), tag='v1.2.0'):
         """Runs the action; returns the write it made, as (path, method, text), or None."""
         answers = {'actions/runs': [{'jobs': list(jobs)}], 'comments': [list(comments)]}
-        writes = []
+        writes, self.asked = [], []
 
         def request(path, method='GET', body=None):
             if method != 'GET':
                 writes.append((path, method, body['body']))
                 return {}
+            self.asked.append(path)
             return pulls if 'state=closed' in path else {'merged_by': {'login': 'owner'}}
 
-        with patch.dict(os.environ, ENV | {'STATE': state}), patch('status.request', request), \
+        with patch.dict(os.environ, ENV | {'STATE': state, 'TAG': tag}), patch('status.request', request), \
                 patch('status.pages', lambda path: next(v for k, v in answers.items() if k in path)):
             status.main()
         return writes[0] if writes else None
@@ -42,6 +43,12 @@ class StatusTest(unittest.TestCase):
         self.assertEqual((path, method), ('repos/owner/tool/issues/comments/9', 'PATCH'))
         self.assertIn('[GitHub](https://github.com/owner/tool/releases/tag/v1.2.0) · [npm](https://npm.example/tool/v/1.2.0)'
                       ' · [Homebrew](https://brew.example/v1.2.0)', text)
+
+    def test_a_tag_under_a_folder_is_spoken_of_by_its_version(self):
+        _, _, text = self.tell('done', jobs=[job('publish', 'success')], tag='ts/v1.2.0')
+        self.assertIn('**v1.2.0 is released:** [GitHub](https://github.com/owner/tool/releases/tag/ts%2Fv1.2.0)'
+                      ' · [npm](https://npm.example/tool/v/1.2.0)', text)
+        self.assertIn('release%2Fv1.2.0', self.asked[0])
 
     def test_done_after_a_failure_links_the_failed_jobs_log(self):
         _, _, text = self.tell('done', jobs=[job('publish', 'failure'), job('install', 'skipped')])

@@ -34,7 +34,7 @@ class NotesTest(unittest.TestCase):
 class PublishTest(unittest.TestCase):
     """The publish step's own script, with a stand-in for gh that records its calls."""
 
-    def publish(self, exists):
+    def publish(self, exists, tag='v1.0.0', title=''):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             (root / 'app.tar.gz').write_text('app')
@@ -43,14 +43,23 @@ class PublishTest(unittest.TestCase):
             gh.chmod(0o755)
             script = textwrap.dedent((HERE / 'publish/action.yml').read_text().split('      run: |\n')[1])
             env = {**os.environ, 'PATH': f'{root}:{os.environ["PATH"]}', 'GH_VIEW': '0' if exists else '1',
-                   'TAG': 'v1.0.0', 'FILES': '*.tar.gz\n', 'NOTES': 'notes.md'}
+                   'TAG': tag, 'TITLE': title or tag, 'FILES': '*.tar.gz\n', 'NOTES': 'notes.md'}
             result = subprocess.run(['bash', '-c', script], cwd=root, env=env, text=True, capture_output=True)
             self.assertEqual(result.returncode, 0, result.stderr)
-            return [call.split()[1] for call in (root / 'calls').read_text().splitlines()]
+            self.calls = (root / 'calls').read_text().splitlines()
+            return [call.split()[1] for call in self.calls]
 
     def test_a_rerun_finishes_the_release_it_finds_instead_of_failing(self):
         self.assertEqual(self.publish(exists=False), ['create'])
         self.assertEqual(self.publish(exists=True), ['upload', 'edit'])
+
+    def test_a_tag_under_a_folder_takes_its_own_title_and_is_a_pre_release_by_its_version(self):
+        self.publish(exists=False, tag='ts/v1.0.0', title='v1.0.0')
+        self.assertIn('--title v1.0.0', self.calls[0])
+        self.assertNotIn('--prerelease', self.calls[0])
+        self.publish(exists=False, tag='ts/v1.0.0-rc.1')
+        self.assertIn('--title ts/v1.0.0-rc.1', self.calls[0])
+        self.assertIn('--prerelease', self.calls[0])
 
 
 class CheckTest(unittest.TestCase):
@@ -98,8 +107,13 @@ class CheckTest(unittest.TestCase):
     def test_a_tag_without_notes_or_in_the_wrong_shape_fails(self):
         self.tag_in_clone('v9.0.0')
         self.assertIn('needs exactly one nonempty', self.check('v9.0.0', 'on-main').stderr)
-        self.tag_in_clone('release-1')
-        self.assertIn("isn't a release tag", self.check('release-1', 'on-main').stderr)
+        for tag in ('release-1', 'TS/v1.1.0', 'ts/release-1'):
+            self.tag_in_clone(tag)
+            self.assertIn("isn't a release tag", self.check(tag, 'on-main').stderr, tag)
+
+    def test_a_tag_under_a_folder_is_checked_by_its_version(self):
+        self.tag_in_clone('ts/v1.1.0')
+        self.assertEqual(self.check('ts/v1.1.0', 'on-main').returncode, 0)
 
 
 class MainTest(unittest.TestCase):
@@ -130,10 +144,10 @@ class MainTest(unittest.TestCase):
         self.git('commit', '-qm', 'change')
         self.git('push', '-q', 'origin', 'main')
 
-    def script(self, name, *args, ref='refs/heads/main', branch='main'):
+    def script(self, name, *args, ref='refs/heads/main', branch='main', **more):
         env = {'PATH': f'{self.root}/bin:{os.environ["PATH"]}', 'HOME': self.dir.name, 'GITHUB_REF': ref, 'DEFAULT_BRANCH': branch,
                'FAKE_LOG': str(self.log), 'FAKE_OPEN': str(self.open),
-               'GIT_AUTHOR_NAME': 't', 'GIT_AUTHOR_EMAIL': 't@t', 'GIT_COMMITTER_NAME': 't', 'GIT_COMMITTER_EMAIL': 't@t'}
+               'GIT_AUTHOR_NAME': 't', 'GIT_AUTHOR_EMAIL': 't@t', 'GIT_COMMITTER_NAME': 't', 'GIT_COMMITTER_EMAIL': 't@t', **more}
         return subprocess.run([str(HERE / name), *args], cwd=self.clone, env=env, text=True, capture_output=True)
 
     def tags(self):
@@ -143,8 +157,8 @@ class MainTest(unittest.TestCase):
 class TagTest(MainTest):
     """tag.sh with CI skipped."""
 
-    def tag(self, *also):
-        return self.script('tag/tag.sh', 'CHANGELOG.md', '', *also)
+    def tag(self, *also, name=''):
+        return self.script('tag/tag.sh', 'CHANGELOG.md', '', *also, TAG_NAME=name)
 
     def test_tags_the_newest_version_and_then_leaves_it_alone(self):
         self.main('# Changelog\n\n## Unreleased\n\n' + CHANGELOG)
@@ -156,6 +170,13 @@ class TagTest(MainTest):
         self.main('# Changelog\n\n## Unreleased\n\nMore.\n\n' + CHANGELOG)
         self.assertIn('already released', self.tag('go/{tag}').stdout)
         self.assertEqual(self.tags(), ['go/v1.1.0', 'v1.1.0'])
+
+    def test_a_named_release_tag_replaces_the_bare_version(self):
+        self.main(CHANGELOG)
+        result = self.tag('go/{tag}', name='ts/{tag}')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.tags(), ['go/v1.1.0', 'ts/v1.1.0'])
+        self.assertIn('ts/v1.1.0 is already released', self.tag('go/{tag}', name='ts/{tag}').stdout)
 
     def test_a_changelog_with_no_version_yet_tags_nothing(self):
         self.main('# Changelog\n\n## Unreleased\n\nFirst.\n')
@@ -275,9 +296,9 @@ esac
         return subprocess.run([str(HERE / 'npm/npm.sh'), tag, str(tarball)], env=env, text=True, capture_output=True)
 
     def test_publishes_a_release_under_latest_and_a_pre_release_under_next(self):
-        for tag, dist in [('v1.2.0', 'latest'), ('v1.3.0-rc.1', 'next')]:
+        for tag, dist in [('v1.2.0', 'latest'), ('v1.3.0-rc.1', 'next'), ('ts/v1.4.0', 'latest'), ('ts/v1.5.0-rc.1', 'next')]:
             self.served.unlink(missing_ok=True)
-            tarball, integrity = self.tarball(tag[1:])
+            tarball, integrity = self.tarball(tag.rsplit('v', 1)[1])
             result = self.publish(tag, tarball, publishes=integrity)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn(f'--tag {dist}', self.log.read_text())
