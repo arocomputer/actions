@@ -178,6 +178,12 @@ class TagTest(MainTest):
         self.assertEqual(self.tags(), ['go/v1.1.0', 'ts/v1.1.0'])
         self.assertIn('ts/v1.1.0 is already released', self.tag('go/{tag}', name='ts/{tag}').stdout)
 
+    def test_a_version_released_under_its_bare_tag_is_not_released_again_under_a_name(self):
+        self.main(CHANGELOG)
+        self.assertEqual(self.tag().returncode, 0)
+        self.assertIn('v1.1.0 is already released', self.tag('go/{tag}', name='ts/{tag}').stdout)
+        self.assertEqual(self.tags(), ['v1.1.0'])
+
     def test_a_changelog_with_no_version_yet_tags_nothing(self):
         self.main('# Changelog\n\n## Unreleased\n\nFirst.\n')
         self.assertEqual(self.tag().returncode, 0)
