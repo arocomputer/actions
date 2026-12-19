@@ -53,6 +53,29 @@ class ReporterTests(unittest.TestCase):
             report(REPO, event(run))
         self.assertEqual(api.call_count, 2)
 
+    def test_failed_release_gets_its_own_issue_though_main_moved_on(self):
+        run = RUN | {'name': 'release', 'head_branch': 'v1.2.0'}
+        main = RUN | {'id': 8, 'event': 'workflow_run', 'conclusion': 'success'}
+        with patch('report.request', side_effect=[{'workflow_runs': [main, run]}, {}]) as api, patch('report.pages', return_value=[[issue()]]):
+            report(REPO, event(run))
+        path, method, payload = api.call_args.args
+        self.assertEqual((path, method), (f'repos/{REPO}/issues', 'POST'))
+        self.assertEqual(payload['title'], 'Release v1.2.0 failed')
+
+    def test_passing_main_leaves_a_failed_release_open(self):
+        run = RUN | {'name': 'release', 'event': 'workflow_run', 'conclusion': 'success'}
+        failed = issue() | {'body': '<!-- infrastructure-workflow:10:release -->'}
+        with patch('report.request', side_effect=[{'sha': 'a'*40}, {'workflow_runs': [run]}]) as api, patch('report.pages', return_value=[[failed]]):
+            report(REPO, event(run))
+        self.assertEqual(api.call_count, 2)
+
+    def test_next_good_release_closes_the_failed_ones_issue(self):
+        run = RUN | {'name': 'release', 'head_branch': 'v1.2.1', 'conclusion': 'success'}
+        failed = issue() | {'body': '<!-- infrastructure-workflow:10:release -->'}
+        with patch('report.request', side_effect=[{'workflow_runs': [run]}, {}]) as api, patch('report.pages', return_value=[[failed]]):
+            report(REPO, event(run))
+        self.assertEqual(api.call_args.args[2]['state'], 'closed')
+
     def test_docs_sync_started_by_a_product_reports_too(self):
         run = RUN | {'name': 'Sync docs', 'event': 'repository_dispatch'}
         with patch('report.request', side_effect=[{'sha': 'a'*40}, {'workflow_runs': [run]}, {}]) as api, patch('report.pages', return_value=[[]]):

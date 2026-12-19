@@ -4,6 +4,13 @@ What changed in `report`, for someone using it. Its releases are tagged
 `report/vX.Y.Z`; the [README](../README.md#versions) says what each kind of
 number means.
 
+## v1.1.0
+
+- A failed release gets an issue, `Release vX.Y.Z failed`, which stays open until
+  a release succeeds. Add `release` to the `workflows:` list to turn it on.
+- Runs started by another workflow count too, so a failed tagging step opens an
+  issue as any other failure on the default branch does.
+
 ## v1.0.0
 
 The first release of `report` on its own tag. It works exactly as in

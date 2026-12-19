@@ -5,6 +5,9 @@ updates it on repeat failures and closes it when the workflow passes. Pull
 request runs, forks, cancellations and superseded runs change nothing. It reads
 run metadata only.
 
+A failed release (a push of a `vX.Y.Z` tag) gets its own issue, which stays open
+until a release succeeds; `main` passing doesn't close it.
+
 ```yaml
 on:
   workflow_run: # zizmor: ignore[dangerous-triggers] -- only trusted default-branch code and API metadata
