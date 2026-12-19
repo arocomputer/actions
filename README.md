@@ -14,7 +14,7 @@ repository.
 | [`lint`](lint/)               | Checks workflows with actionlint, ShellCheck and zizmor          |
 | [`secrets`](secrets/)         | Scans every commit for secrets with Gitleaks                     |
 | [`updates`](updates/)         | Describes Dependabot pull requests by what they update           |
-| [`report`](report/)           | Keeps one issue open per workflow failing on the default branch  |
+| [`report`](report/)           | Keeps one issue open per workflow failing on main or a release   |
 | [`labels`](labels/)           | Keeps a repository's labels in one shared, colored set           |
 | [`triage`](triage/)           | Labels pull requests and issues by area, platform and kind       |
 | [`release/prepare`](release/) | Opens the pull request that releases a version                   |
@@ -82,7 +82,7 @@ the Python actions use the runner's own Python 3 and `gh`.
 | [`lint`](lint/) and [`secrets`](secrets/) in `guard.yml`                | Always. Their checks, `workflows` and `secrets`, are required on `main` by the org's Guard ruleset.                   |
 | [`updates`](updates/) in `updates.yml`                                  | Always, so Dependabot's pull requests say what they update.                                                           |
 | [`labels`](labels/) and [`triage`](triage/), with `.github/labels.json` | Always: one label set, applied as issues and pull requests arrive.                                                    |
-| [`report`](report/) in `report.yml`                                     | When a workflow runs on `main` (CI, deploys, syncs) and its failures should open an issue.                            |
+| [`report`](report/) in `report.yml`                                     | When a workflow runs on `main` or a release tag (CI, deploys, releases) and its failures should open an issue.        |
 
 | Some repositories                               | When                                                                                                             |
 | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
