@@ -4,6 +4,12 @@ What changed in `release/tag`, for someone using it. Its releases are tagged
 `release/tag/vX.Y.Z`; the [README](../../README.md#versions) says what each kind of
 number means.
 
+## v2.0.0
+
+Merging the release pull request is now the release. `release/tag` finds the version itself, as the changelog's newest one without a tag, and does nothing when there isn't one.
+
+To move from v1: open the release pull request with `release/prepare`, and run `release/tag` when CI finishes on main instead of from a `workflow_dispatch`, as the [README](../README.md) shows. Check out that run's commit with `fetch-depth: 0`. The inputs `tag`, `commit` and `dry-run` are gone, and `also` takes `go/{tag}`.
+
 ## v1.0.0
 
 The first release: `release/tag` tags the main commit a release was requested for, with any extra tags such as `go/vX.Y.Z`, after checking main, CI, the changelog and that the tags are new.
