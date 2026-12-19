@@ -56,6 +56,32 @@ def size(old, new):
     return ''
 
 
+def canonical(name):
+    """A Python package's name as PyPI compares it."""
+    return re.sub(r'[-_.]+', '-', name).lower()
+
+
+def python(path):
+    """The packages a pyproject.toml or requirements file names, as (name, role) pairs."""
+    if path.name != 'pyproject.toml':
+        role = 'Development' if re.search(r'dev|test|lint|docs', path.stem) else 'Runtime'
+        groups = [(path.read_text().splitlines(), role)]
+    else:
+        project = tomllib.loads(path.read_text())
+        main, poetry = project.get('project') or {}, (project.get('tool') or {}).get('poetry') or {}
+        groups = [(main.get('dependencies') or [], 'Runtime'),
+                  *((extra, 'Runtime') for extra in (main.get('optional-dependencies') or {}).values()),
+                  (poetry.get('dependencies') or {}, 'Runtime'),
+                  *((group, 'Development') for group in (project.get('dependency-groups') or {}).values()),
+                  *((group.get('dependencies') or {}, 'Development') for group in (poetry.get('group') or {}).values()),
+                  ((project.get('build-system') or {}).get('requires') or [], 'Development')]
+    for group, role in groups:
+        for entry in group:  # A dependency group can include another one, as a table.
+            name = isinstance(entry, str) and re.match(r'\s*([A-Za-z0-9][\w.\-]*)', entry)
+            if name:
+                yield canonical(name.group(1)), role
+
+
 def uses(root):
     """What each dependency is for, from the manifests and workflows under root.
 
@@ -85,6 +111,10 @@ def uses(root):
                                       ('build-dependencies', 'Development')):
                         for name in table.get(key) or {}:
                             found.setdefault(name, role)
+            elif path.name == 'pyproject.toml' or path.suffix in {'.txt', '.in'} and (
+                    path.name.startswith('requirements') or path.parent.name == 'requirements'):
+                for name, role in python(path):
+                    found.setdefault(name, role)
             elif path.suffix in {'.yml', '.yaml'} and '.github' in path.parts or path.name in {'action.yml', 'action.yaml'}:
                 for name in re.findall(r'uses:\s*["\']?([\w.\-]+/[\w.\-]+)[^@\s]*@', path.read_text()):
                     found[name] = 'CI'
@@ -138,7 +168,7 @@ def describe(title, body, roles):
         notes = text[match.end():found[i + 1].start() if i + 1 < len(found) else len(text)].strip()
         changes, published = CHANGES.search(notes), NOTES.search(notes)
         updates.append({'name': name, 'old': short(old), 'new': short(new), 'size': size(old, new),
-                        'use': roles.get(name, 'Indirect'), 'source': sources.get(name),
+                        'use': roles.get(name) or roles.get(canonical(name), 'Indirect'), 'source': sources.get(name),
                         'changes': changes and changes.group(1), 'published': published and published.group(1),
                         'notes': unfold(notes)})
 

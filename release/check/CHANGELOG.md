@@ -4,6 +4,10 @@ What changed in `release/check`, for someone using it. Its releases are tagged
 `release/check/vX.Y.Z`; the [README](../../README.md#versions) says what each kind of
 number means.
 
+## v1.1.0
+
+Releases come from the repository's default branch, whatever its name, instead of always `main`.
+
 ## v1.0.0
 
 The first release of `release/check` on its own tag. It works exactly as in

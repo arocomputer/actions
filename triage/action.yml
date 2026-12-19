@@ -5,6 +5,9 @@ description: >-
   off once the author replies. Reads .github/labels.json from the default branch
   and never checks out the pull request, so it is safe on pull_request_target.
 inputs:
+  config:
+    description: The repository's label file, on the default branch.
+    default: .github/labels.json
   token:
     description: A token that can label issues and pull requests.
     required: true
@@ -14,4 +17,5 @@ runs:
     - shell: bash
       env:
         GH_TOKEN: ${{ inputs.token }}
+        CONFIG: ${{ inputs.config }}
       run: python3 "$GITHUB_ACTION_PATH/triage.py"

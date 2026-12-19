@@ -4,6 +4,10 @@ What changed in `release/prepare`, for someone using it. Its releases are tagged
 `release/prepare/vX.Y.Z`; the [README](../../README.md#versions) says what each kind of
 number means.
 
+## v1.2.0
+
+Releases come from the repository's default branch, whatever its name, instead of always `main`.
+
 ## v1.1.0
 
 The pull request shows the release's notes, and running it again refreshes them. It says what to do instead of how tagging works, and promises a comment with the approval link: add [`release/status`](../README.md) to post it.

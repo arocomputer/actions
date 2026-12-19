@@ -4,6 +4,10 @@ What changed in `release/tag`, for someone using it. Its releases are tagged
 `release/tag/vX.Y.Z`; the [README](../../README.md#versions) says what each kind of
 number means.
 
+## v2.1.0
+
+Releases come from the repository's default branch, whatever its name, instead of always `main`.
+
 ## v2.0.0
 
 Merging the release pull request is now the release. `release/tag` finds the version itself, as the changelog's newest one without a tag, and does nothing when there isn't one.

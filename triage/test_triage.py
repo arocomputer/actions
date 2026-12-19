@@ -25,6 +25,11 @@ class PullRequestTest(unittest.TestCase):
         self.assertEqual(for_pull_request(config, 'fix: x', ['go/chat.go']), {'go: protocols'})
         self.assertEqual(for_issue(config, '### Area\n\nGo: protocols\n'), {'go: protocols'})
 
+    def test_a_repository_can_change_or_turn_off_a_rule(self):
+        config = {'rules': {'ci': {'label': 'infra', 'paths': ['ci/**']}, 'documentation': {'except': []}, 'breaking': False}}
+        self.assertEqual(for_pull_request(config, 'ci!: x', ['ci/build.sh', '.github/workflows/ci.yml']), {'infra'})
+        self.assertEqual(for_pull_request(config, 'release: v1', ['CHANGELOG.md']), {'documentation'})
+
     def test_workflow_changes_are_ci(self):
         self.assertEqual(for_pull_request(CONFIG, 'ci: x', ['.github/workflows/ci.yml']), {'ci'})
 
@@ -43,6 +48,11 @@ class IssueTest(unittest.TestCase):
 
     def test_form_answers_map_to_configured_labels_only(self):
         self.assertEqual(for_issue(CONFIG, self.BODY), {'area: tui', 'platform: macOS'})
+
+    def test_a_repository_names_its_own_fields_and_labels(self):
+        config = {'areas': {'Go': {'label': 'go'}}, 'platforms': {'macOS': {'label': 'mac'}},
+                  'fields': {'area': 'Client', 'platform': 'Where?'}}
+        self.assertEqual(for_issue(config, '### Client\n\nGo\n\n### Where?\n\nmacOS\n\n### Area\n\nGo\n'), {'go', 'mac'})
 
     def test_unanswered_fields_and_missing_bodies_give_nothing(self):
         self.assertEqual(field('### Area\n\n_No response_\n', 'Area'), [])

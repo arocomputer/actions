@@ -7,11 +7,12 @@ the repository's own:
      "platforms": ["macOS", "Linux"],
      "paths": {"security": ["src/auth/**"]}}
 
-Areas become "area: NAME", or the name itself when it has a prefix of its own
-("go: protocols"), each in its own color from the set's area palette in the order
-labels.json lists them, or the "color" an area gives; platforms become
-"platform: NAME" in the set's color for that platform. paths are for the triage
-action. Each run creates what's missing, fixes colors and descriptions, renames old
+Areas become "area: NAME", the name itself when it has a prefix of its own
+("go: protocols"), or the "label" an area gives, each in its own color from the
+set's area palette in the order labels.json lists them, or the "color" an area
+gives; platforms become "platform: NAME", or their own "label", in the set's color
+for that platform. lib/config.py reads the file; paths, rules and fields are for
+the triage action. Each run creates what's missing, fixes colors and descriptions, renames old
 names in place (so issues keep them), and deletes retired labels, but never one still
 on an open issue or pull request. Labels it doesn't know are left alone.
 """
@@ -22,43 +23,47 @@ import sys
 from pathlib import Path
 from urllib.parse import quote
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'lib'))
+from config import areas, platforms, rules
 from github import pages, request
 
 HERE = Path(__file__).parent
 NAME = re.compile(r'^([a-z0-9][a-z0-9.+-]*: )?[a-z0-9][a-z0-9 .+-]*$')
 
 
-def area_label(name):
-    """An area's label: "area: NAME", or the name itself when it carries its own prefix."""
-    return name if ': ' in name else f'area: {name}'
-
-
 def wanted(shared, config):
     """Every label the repository should have, as {name: (color, description)}."""
     labels = {name: tuple(value) for name, value in shared['labels'].items()}
     palette = shared['areas']
-    for i, (name, area) in enumerate(config.get('areas', {}).items()):
-        if not NAME.match(name):
-            raise ValueError(f'area names are lowercase words, with an optional "prefix: ": {name!r}')
-        if area_label(name) in labels:
-            raise ValueError(f'area is already a label in the set: {name!r}')
+    for i, (name, label) in enumerate(areas(config).items()):
+        area = config['areas'][name]
+        if 'label' not in area and not NAME.match(name):
+            raise ValueError(f'area names are lowercase words, with an optional "prefix: ", unless the area gives a "label": {name!r}')
+        if label in labels:
+            raise ValueError(f'area is already a label: {label!r}')
         color = area.get('color') or palette[i % len(palette)]
-        labels[area_label(name)] = (color.lower(), area.get('description', ''))
-    for i, name in enumerate(config.get('platforms', [])):
+        labels[label] = (color.lower(), area.get('description', ''))
+    for i, (name, label) in enumerate(platforms(config).items()):
+        if label in labels:
+            raise ValueError(f'platform is already a label: {label!r}')
         color = shared['platforms'].get(name) or palette[-1 - i % len(palette)]
-        labels[f'platform: {name}'] = (color, f'Happens only on {name}')
-    for label in config.get('paths', {}):
+        labels[label] = (color, f'Happens only on {name}')
+    for label in [*config.get('paths', {}), *(rule['label'] for rule in rules(config).values() if config.get('rules'))]:
         if label not in labels:
-            raise ValueError(f'paths names a label that is not in the set: {label!r}')
+            raise ValueError(f'labels.json uses a label that is not in the set: {label!r}')
     return labels
 
 
 def renames(shared, config):
-    """Old name -> new name: the shared renames, and "area:x" -> "area: x" for unprefixed areas."""
+    """Old name -> new name: the shared renames, "area:x" -> "area: x", and the usual name of an area or platform that now gives its own."""
     result = dict(shared['renamed'])
-    for name in config.get('areas', {}):
-        if area_label(name) != name:
-            result[f'area:{name}'] = f'area: {name}'
+    for name, label in areas(config).items():
+        if label != name or 'label' in config['areas'][name]:
+            result[f'area:{name}'] = label
+            if label != f'area: {name}':
+                result[f'area: {name}'] = label
+    for name, label in platforms(config).items():
+        if label != f'platform: {name}':
+            result[f'platform: {name}'] = label
     return result
 
 

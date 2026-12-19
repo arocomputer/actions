@@ -63,6 +63,24 @@ class PlanTest(unittest.TestCase):
             with self.assertRaises(ValueError, msg=name):
                 wanted(SHARED, {'areas': {name: {}}})
 
+    def test_an_area_or_platform_can_give_its_own_label_and_keeps_its_issues(self):
+        config = {'areas': {'Fixtures': {'label': 'fixtures'}}, 'platforms': {'macOS': {'label': 'mac'}, 'Linux': {}}}
+        labels = wanted(SHARED, config)
+        self.assertTrue({'fixtures', 'mac', 'platform: Linux'} <= set(labels))
+        self.assertEqual(labels['mac'][0], SHARED['platforms']['macOS'])
+        renamed = renames(SHARED, config)
+        self.assertEqual((renamed['area: Fixtures'], renamed['platform: macOS']), ('fixtures', 'mac'))
+
+    def test_two_areas_cannot_share_a_label(self):
+        with self.assertRaises(ValueError):
+            wanted(SHARED, {'areas': {'a': {'label': 'x'}, 'b': {'label': 'x'}}})
+
+    def test_a_rule_must_use_a_label_the_repository_has(self):
+        wanted(SHARED, {'rules': {'ci': {'label': 'dependencies'}, 'breaking': False}})
+        for rules in ({'ci': {'label': 'nope'}}, {'typo': False}):
+            with self.assertRaises(ValueError):
+                wanted(SHARED, {'rules': rules})
+
     def test_each_area_takes_the_next_palette_color_unless_it_names_one(self):
         areas = {'a': {}, 'b': {}, 'c': {'color': 'ABCDEF'}}
         colors = [wanted(SHARED, {'areas': areas})[f'area: {n}'][0] for n in 'abc']
