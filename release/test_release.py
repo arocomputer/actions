@@ -3,6 +3,7 @@ import json
 import os
 import subprocess
 import tempfile
+import textwrap
 import unittest
 from pathlib import Path
 
@@ -28,6 +29,28 @@ class NotesTest(unittest.TestCase):
     def test_a_missing_empty_or_repeated_section_fails(self):
         for tag, text in [('v2.0.0', CHANGELOG), ('v1.0.0', '## v1.0.0\n\n'), ('v1.0.0', '## v1.0.0\nA\n## v1.0.0\nB\n')]:
             self.assertNotEqual(self.notes(tag, text).returncode, 0, (tag, text))
+
+
+class PublishTest(unittest.TestCase):
+    """The publish step's own script, with a stand-in for gh that records its calls."""
+
+    def publish(self, exists):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / 'app.tar.gz').write_text('app')
+            gh = root / 'gh'
+            gh.write_text('#!/bin/sh\n[ "$2" = view ] && exit "$GH_VIEW"\necho "$@" >> calls\n')
+            gh.chmod(0o755)
+            script = textwrap.dedent((HERE / 'publish/action.yml').read_text().split('      run: |\n')[1])
+            env = {**os.environ, 'PATH': f'{root}:{os.environ["PATH"]}', 'GH_VIEW': '0' if exists else '1',
+                   'TAG': 'v1.0.0', 'FILES': '*.tar.gz\n', 'NOTES': 'notes.md'}
+            result = subprocess.run(['bash', '-c', script], cwd=root, env=env, text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            return [call.split()[1] for call in (root / 'calls').read_text().splitlines()]
+
+    def test_a_rerun_finishes_the_release_it_finds_instead_of_failing(self):
+        self.assertEqual(self.publish(exists=False), ['create'])
+        self.assertEqual(self.publish(exists=True), ['upload', 'edit'])
 
 
 class CheckTest(unittest.TestCase):
