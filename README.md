@@ -26,6 +26,7 @@ repository.
 | [`release/npm`](release/)     | Publishes the release's package to npm, with no token            |
 | [`release/formula`](release/) | Puts the release's Homebrew formula in a tap                     |
 | [`docs`](docs/)               | Asks aro.computer to publish an Aro product's docs and changelog |
+| [`skills`](skills/)           | Keeps skills copied into `.agents/skills/` the same as their source |
 
 Each folder's README says what its action does, its inputs, and the workflow to
 copy.
@@ -88,6 +89,7 @@ the Python actions use the runner's own Python 3 and `gh`.
 | Some repositories                               | When                                                                                                             |
 | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | [`docs`](docs/)                                 | The product's docs and changelog appear on aro.computer.                                                         |
+| [`skills`](skills/)                             | It copies shared skills into `.agents/skills/`, pinned in `.agents/skills.json`.                                 |
 | [`release/prepare`, `tag`, `check`, `notes`, `publish`, `status`](release/) | The repository publishes GitHub releases from `vX.Y.Z` tags.                                                     |
 | [`release/npm`](release/)                       | Its releases publish a package to npm.                                                                           |
 | [`release/formula`](release/)                   | Its releases install with Homebrew from [arocomputer/homebrew-tap](https://github.com/arocomputer/homebrew-tap). |

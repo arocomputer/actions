@@ -1,0 +1,53 @@
+name: Sync skills
+description: >-
+  Keeps the skills copied into .agents/skills/ the same as their source
+  repositories, as .agents/skills.json pins them. Check out the repository
+  first.
+inputs:
+  mode:
+    description: >-
+      check fails when a copy differs from its source at the pinned commit.
+      update copies in what changed at each source's newest commit and opens a
+      pull request.
+    default: check
+  config:
+    description: The file that lists the sources.
+    default: .agents/skills.json
+  token:
+    description: >-
+      A token that can read the sources (contents read). For update, it also
+      pushes a branch and opens the pull request (contents and pull requests
+      write).
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        CONFIG: ${{ inputs.config }}
+        MODE: ${{ inputs.mode }}
+      run: |
+        set -euo pipefail
+        case "$MODE" in
+          check) python3 "$GITHUB_ACTION_PATH/skills.py" check; exit ;;
+          update) ;;
+          *) echo "mode must be check or update, not $MODE"; exit 1 ;;
+        esac
+        names=$(python3 "$GITHUB_ACTION_PATH/skills.py" update)
+        if [ -z "$names" ]; then
+          echo "Every skill is up to date."
+          exit
+        fi
+        branch=chore/update-skills
+        title="chore(skills): update $names"
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git switch -C "$branch"
+        git add -- "$CONFIG" .agents/skills
+        git commit -s -m "$title"
+        git push --force "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" "$branch"
+        if [ -z "$(gh pr list --head "$branch" --state open --json number -q '.[].number')" ]; then
+          gh pr create --head "$branch" --title "$title" \
+            --body "Copies in the newest version of each skill from its source, and moves the pin in \`$CONFIG\`."
+        fi
