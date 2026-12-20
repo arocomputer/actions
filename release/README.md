@@ -55,7 +55,8 @@ after CI passes on main, then runs on the tag to check, build and publish.
 - **`release/notes`** writes the tag's changelog section to a file. It ignores
   anything after the tag in the heading, such as a date.
 - **`release/publish`** creates the GitHub release with the files and notes.
-  A tag with a suffix becomes a pre-release.
+  A tag with a suffix becomes a pre-release. Set `latest` to `"true"` or
+  `"false"` to keep GitHub's "Latest" mark on one client of several.
 - **`release/status`** updates one comment on the release pull request. After
   the build, `state: ready` mentions whoever merged the pull request and links
   to the run that needs approval. At the end, `state: done` says where to get
@@ -71,7 +72,8 @@ after CI passes on main, then runs on the tag to check, build and publish.
 
   The tarball's version must match the tag's version. The action publishes
   pre-releases under `next`. You can rerun it safely. If npm already serves
-  the same bytes, the action stops. If the bytes differ, it fails.
+  the same bytes, the action stops. If the bytes differ, it fails. After
+  publishing, it waits up to five minutes for npm to serve the version.
 - **`release/formula`** commits the formula your repository generates to
   `Formula/NAME.rb` in a tap. It checks that the tag is the latest stable
   release before committing and again just before pushing.

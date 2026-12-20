@@ -4,6 +4,12 @@ What changed in `report`, for someone using it. Its releases are tagged
 `report/vX.Y.Z`; the [README](../README.md#versions) says what each kind of
 number means.
 
+## v1.3.0
+
+A workflow that merges into the default branch itself, as a docs sync does, now closes its issue when it passes. Before, its passing run was always behind the branch it had just moved, so it was ignored and the issue stayed open.
+
+A failed release under a folder (`ts/v1.2.0`) now gets an issue too, one per folder, so one client's good release doesn't close another's failed one.
+
 ## v1.2.0
 
 - An issue names the jobs and steps that failed, with links to their logs, and the commit. Its title is `NAME is failing on main`.

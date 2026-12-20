@@ -41,7 +41,7 @@ class NotesTest(unittest.TestCase):
 class PublishTest(unittest.TestCase):
     """The publish step's own script, with a stand-in for gh that records its calls."""
 
-    def publish(self, exists, tag='v1.0.0', title=''):
+    def publish(self, exists, tag='v1.0.0', title='', latest=''):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             (root / 'app.tar.gz').write_text('app')
@@ -50,7 +50,7 @@ class PublishTest(unittest.TestCase):
             gh.chmod(0o755)
             script = textwrap.dedent((HERE / 'publish/action.yml').read_text().split('      run: |\n')[1])
             env = {**os.environ, 'PATH': f'{root}:{os.environ["PATH"]}', 'GH_VIEW': '0' if exists else '1',
-                   'TAG': tag, 'TITLE': title or tag, 'FILES': '*.tar.gz\n', 'NOTES': 'notes.md'}
+                   'TAG': tag, 'TITLE': title or tag, 'FILES': '*.tar.gz\n', 'NOTES': 'notes.md', 'LATEST': latest}
             result = subprocess.run(['bash', '-c', script], cwd=root, env=env, text=True, capture_output=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.calls = (root / 'calls').read_text().splitlines()
@@ -67,6 +67,14 @@ class PublishTest(unittest.TestCase):
         self.publish(exists=False, tag='ts/v1.0.0-rc.1')
         self.assertIn('--title ts/v1.0.0-rc.1', self.calls[0])
         self.assertIn('--prerelease', self.calls[0])
+
+    def test_latest_is_githubs_choice_unless_set(self):
+        self.publish(exists=False)
+        self.assertNotIn('--latest', self.calls[0])
+        self.publish(exists=False, tag='go/v1.0.0', latest='false')
+        self.assertIn('--latest=false', self.calls[0])
+        self.publish(exists=True, latest='true')
+        self.assertIn('--latest=true', self.calls[-1])
 
 
 class CheckTest(unittest.TestCase):
@@ -294,8 +302,10 @@ class NpmTest(unittest.TestCase):
     FAKE = """#!/bin/sh
 case "$1" in
   --version) echo "${FAKE_NPM_VERSION:-11.21.3}" ;;
-  view) [ -f "$FAKE_SERVED" ] && cat "$FAKE_SERVED" ;;
-  publish) echo "$*" > "$FAKE_LOG"; [ -n "$FAKE_PUBLISHES" ] && cp "$FAKE_PUBLISHES" "$FAKE_SERVED" ;;
+  view) echo look >> "$FAKE_LOG.looks"
+        if [ -f "$FAKE_SERVED" ]; then cat "$FAKE_SERVED"
+        elif [ -n "${FAKE_SLOW:-}" ] && [ -f "$FAKE_LOG" ] && [ "$(wc -l < "$FAKE_LOG.looks")" -gt "$FAKE_SLOW" ]; then cat "$FAKE_PUBLISHES"; fi ;;
+  publish) echo "$*" > "$FAKE_LOG"; [ -n "${FAKE_SLOW:-}" ] || { [ -n "$FAKE_PUBLISHES" ] && cp "$FAKE_PUBLISHES" "$FAKE_SERVED"; } ;;
 esac
 """
 
@@ -322,9 +332,9 @@ esac
         integrity.write_text('sha512-' + digest)
         return path, integrity
 
-    def publish(self, tag, tarball, publishes=None, npm='11.21.3'):
+    def publish(self, tag, tarball, publishes=None, npm='11.21.3', **more):
         env = {**os.environ, 'PATH': f'{self.root}/bin:{os.environ["PATH"]}', 'FAKE_SERVED': str(self.served),
-               'FAKE_LOG': str(self.log), 'FAKE_PUBLISHES': str(publishes or ''), 'FAKE_NPM_VERSION': npm}
+               'FAKE_LOG': str(self.log), 'FAKE_PUBLISHES': str(publishes or ''), 'FAKE_NPM_VERSION': npm, **more}
         return subprocess.run([str(HERE / 'npm/npm.sh'), tag, str(tarball)], env=env, text=True, capture_output=True)
 
     def test_publishes_a_release_under_latest_and_a_pre_release_under_next(self):
@@ -334,6 +344,12 @@ esac
             result = self.publish(tag, tarball, publishes=integrity)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn(f'--tag {dist}', self.log.read_text())
+
+    def test_waits_for_npm_to_serve_a_version_it_has_accepted(self):
+        tarball, integrity = self.tarball('1.2.0')
+        result = self.publish('v1.2.0', tarball, publishes=integrity, FAKE_SLOW='5', NPM_POLL='0')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('Published @aro/thing@1.2.0', result.stdout)
 
     def test_refuses_a_tarball_of_another_version_or_an_old_npm(self):
         tarball, _ = self.tarball('1.2.0')

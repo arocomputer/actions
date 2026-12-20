@@ -9,7 +9,8 @@ successful run. It reads run metadata only. It ignores pull request runs,
 forks, cancellations and superseded runs.
 
 A failed workflow on a `vX.Y.Z` tag push gets a separate issue. It stays
-open until a release succeeds, even if `main` passes.
+open until a release succeeds, even if `main` passes. Tags under a folder,
+such as `ts/vX.Y.Z`, get one issue per folder.
 
 ```yaml
 on:

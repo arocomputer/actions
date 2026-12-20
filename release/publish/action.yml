@@ -17,6 +17,12 @@ inputs:
   notes:
     description: A file holding the release notes (the notes action's output).
     required: true
+  latest:
+    description: >-
+      Whether GitHub marks this release "Latest": "true" or "false". Left out,
+      GitHub decides, which is the newest release. Set it in a repository that
+      releases several clients, so the mark stays on one of them.
+    default: ""
   token:
     description: A token that can create releases (the job's own token, with contents write).
     required: true
@@ -30,8 +36,14 @@ runs:
         TITLE: ${{ inputs.title || inputs.tag }}
         FILES: ${{ inputs.files }}
         NOTES: ${{ inputs.notes }}
+        LATEST: ${{ inputs.latest }}
       run: |
         set -euo pipefail
+        case "$LATEST" in
+          "") latest=() ;;
+          true|false) latest=("--latest=$LATEST") ;;
+          *) echo "latest is \"true\" or \"false\", not $LATEST." >&2; exit 1 ;;
+        esac
         files=()
         while IFS= read -r pattern; do
           [ -n "$pattern" ] || continue
@@ -42,9 +54,9 @@ runs:
         # A rerun after a later step failed, or after an upload broke off, finds the release there.
         if gh release view "$TAG" > /dev/null 2>&1; then
           [ "${#files[@]}" -eq 0 ] || gh release upload "$TAG" "${files[@]}" --clobber
-          gh release edit "$TAG" --verify-tag --title "$TITLE" --notes-file "$NOTES" --draft=false
+          gh release edit "$TAG" --verify-tag --title "$TITLE" --notes-file "$NOTES" --draft=false "${latest[@]}"
           exit 0
         fi
         flags=()
         case "${TAG##*/}" in *-*) flags+=(--prerelease) ;; esac
-        gh release create "$TAG" "${files[@]}" --verify-tag --title "$TITLE" --notes-file "$NOTES" "${flags[@]}"
+        gh release create "$TAG" "${files[@]}" --verify-tag --title "$TITLE" --notes-file "$NOTES" "${flags[@]}" "${latest[@]}"

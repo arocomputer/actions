@@ -4,9 +4,10 @@ The report action runs this from a workflow_run trigger, whose `workflows` list
 names what to watch. A failed run on the default branch, from a push, schedule,
 dispatch, manual run or another workflow, opens an issue (or reopens and updates
 its own) naming the jobs and steps that failed; the next successful run closes it
-with a comment linking that run. A failed run on a version tag (vX.Y.Z)
-gets an issue of its own, which only a successful run on that tag or a newer one
-closes: main passing says nothing about a broken release. Pull request runs, forks,
+with a comment linking that run. A failed run on a version tag (vX.Y.Z, or
+ts/vX.Y.Z under a folder) gets an issue of its own, one per folder, which only
+a successful run on that tag or a newer one closes: main passing says nothing
+about a broken release. Pull request runs, forks,
 cancellations and runs that a newer run or attempt has replaced change nothing.
 """
 import json
@@ -23,9 +24,11 @@ from github import pages, request
 EVENTS = {'push', 'schedule', 'workflow_dispatch', 'repository_dispatch', 'workflow_run'}
 
 
-def is_release(run):
-    """Whether a run is for a pushed version tag, whose name GitHub gives as the branch."""
-    return run['event'] == 'push' and bool(re.match(r'v\d+\.\d+\.\d+', run['head_branch'] or ''))
+def release_of(run):
+    """The folder a pushed version tag sits under ('' for v1.2.0, 'ts/' for ts/v1.2.0), or None
+    for any other run. GitHub gives a tag's name as the branch."""
+    tag = re.match(r'((?:[a-z0-9._-]+/)*)v\d+\.\d+\.\d+', run['head_branch'] or '') if run['event'] == 'push' else None
+    return tag and tag[1]
 
 
 def failures(repository, run):
@@ -51,21 +54,25 @@ def commit(repository, run):
 def report(repository, event):
     run = event['workflow_run']
     branch = event['repository']['default_branch']
-    release = is_release(run)
+    folder = release_of(run)
+    release = folder is not None
     if (run['event'] not in EVENTS
             or not (release or run['head_branch'] == branch)
             or (run.get('head_repository') or {}).get('full_name') != repository
             or run['conclusion'] not in {'success', 'failure', 'timed_out'}):
         return
-    if not release and request(f'repos/{repository}/commits/{quote(branch, safe="")}')['sha'] != run['head_sha']:
-        return  # A replaced main revision cannot raise or clear a current incident.
+    # A replaced main revision cannot raise an incident. It can clear one: a workflow
+    # that merges into main, as a docs sync does, always finishes behind it.
+    if (not release and run['conclusion'] != 'success'
+            and request(f'repos/{repository}/commits/{quote(branch, safe="")}')['sha'] != run['head_sha']):
+        return
     scope = 'event=push' if release else 'branch=' + quote(branch, safe='')
     latest = request(f'repos/{repository}/actions/workflows/{run["workflow_id"]}/runs?{scope}&per_page=30')['workflow_runs']
-    latest = [item for item in latest if item['event'] in EVENTS and is_release(item) == release]
+    latest = [item for item in latest if item['event'] in EVENTS and release_of(item) == folder]
     if (not latest or latest[0]['id'] != run['id']
             or latest[0].get('run_attempt', 1) != run.get('run_attempt', 1)):
         return
-    marker = f'<!-- infrastructure-workflow:{run["workflow_id"]}{":release" if release else ""} -->'
+    marker = f'<!-- infrastructure-workflow:{run["workflow_id"]}{":release" + (":" + folder if folder else "") if release else ""} -->'
     issues = [issue for page in pages(f'repos/{repository}/issues?state=all&creator=github-actions%5Bbot%5D&per_page=100')
               for issue in page if not issue.get('pull_request') and issue['user']['login'] == 'github-actions[bot]'
               and marker in (issue.get('body') or '')]

@@ -4,6 +4,10 @@ What changed in `release/publish`, for someone using it. Its releases are tagged
 `release/publish/vX.Y.Z`; the [README](../../README.md#versions) says what each kind of
 number means.
 
+## v1.2.0
+
+The new `latest` input says whether GitHub marks the release "Latest". A repository that releases several clients can keep the mark on one of them. Left out, GitHub decides, as before.
+
 ## v1.1.0
 
 The new `title` input gives the release a title other than its tag, such as `v1.2.0` for the tag `ts/v1.2.0`. A tag under a folder is a pre-release by its version's suffix.

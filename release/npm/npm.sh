@@ -6,7 +6,8 @@
 # 1.2.0). A pre-release (vX.Y.Z-suffix) goes under "next", leaving "latest" alone.
 # Rerunning is safe: if npm already serves these exact bytes it stops there, and
 # if it serves different ones under that version it fails. After publishing it
-# waits until npm serves the same bytes.
+# waits until npm serves the same bytes, up to five minutes: npm accepts a
+# version before it serves it. NPM_POLL is the seconds between looks, 10 unless set.
 # usage: npm.sh TAG TARBALL
 set -eu
 fail() { echo "$*" >&2; exit 1; }
@@ -32,10 +33,10 @@ if [ -n "$got" ]; then
   exit 0
 fi
 npm publish --ignore-scripts --access public --tag "$dist" "$tarball"
-for wait in 5 10 20 40; do
-  got=$(served)
-  [ -z "$got" ] || break
-  sleep "$wait"
+looks=0
+while got=$(served); [ -z "$got" ] && [ "$looks" -lt 30 ]; do
+  looks=$((looks + 1))
+  sleep "${NPM_POLL:-10}"
 done
 [ "$got" = "$want" ] || fail "npm serves '${got:-nothing}' for $name@$version, not the published $want."
 echo "Published $name@$version under $dist."
