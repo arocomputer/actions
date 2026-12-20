@@ -4,6 +4,10 @@ What changed in `release/prepare`, for someone using it. Its releases are tagged
 `release/prepare/vX.Y.Z`; the [README](../../README.md#versions) says what each kind of
 number means.
 
+## v1.3.1
+
+In a changelog several clients share, a release goes below every client's Unreleased section, above the releases before it. It used to go right under its own client's Unreleased, which split the Unreleased sections and left the releases out of order.
+
 ## v1.3.0
 
 A version under a folder releases one client of several. `tag: go/v1.2.0` moves the notes under `## go/Unreleased` to `## go/v1.2.0 · DATE`, opens the pull request from `release/go/v1.2.0` and leaves every other section alone. A changelog with no `## go/Unreleased` section uses `## Unreleased`, as before.
