@@ -15,6 +15,8 @@ inputs:
     description: >-
       The release's own tag, which starts the release workflow, with {tag}
       standing for the version: ts/{tag} when every tag sits under a folder.
+      When the changelog heads sections that way ("## ts/v1.2.0"), only those
+      are this release's.
     default: "{tag}"
   changelog:
     description: The changelog.

@@ -4,6 +4,10 @@ What changed in `release/check`, for someone using it. Its releases are tagged
 `release/check/vX.Y.Z`; the [README](../../README.md#versions) says what each kind of
 number means.
 
+## v1.3.0
+
+A tag under a folder is checked against the section headed by the whole tag (`## go/v1.2.0`) when the changelog has one, and by its version (`## v1.2.0`) otherwise, as before.
+
 ## v1.2.0
 
 A release tag may sit under folders, such as `ts/v1.2.0`. Its changelog section is the version's, `## v1.2.0`.
