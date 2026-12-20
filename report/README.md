@@ -1,13 +1,15 @@
 # `report`
 
-Keeps one issue open per watched workflow that's failing on the default branch,
-naming the jobs and steps that failed, updates it on repeat failures and closes it,
-with a link to the run that fixed it, when the workflow passes. Pull
-request runs, forks, cancellations and superseded runs change nothing. It reads
-run metadata only.
+`report` opens one issue per watched workflow that fails on the default
+branch. It lists the failed jobs and steps and updates the issue on repeat
+failures.
 
-A failed release (a push of a `vX.Y.Z` tag) gets its own issue, which stays open
-until a release succeeds; `main` passing doesn't close it.
+When the workflow passes, the action closes the issue with a link to the
+successful run. It reads run metadata only. It ignores pull request runs,
+forks, cancellations and superseded runs.
+
+A failed workflow on a `vX.Y.Z` tag push gets a separate issue. It stays
+open until a release succeeds, even if `main` passes.
 
 ```yaml
 on:

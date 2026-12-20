@@ -1,66 +1,77 @@
 # `release`
 
-Eight actions for the parts every release shares. The repository keeps what's
-its own: how it builds and tests, and how its formula installs.
+These eight actions prepare, tag, check and publish a release. Your repository
+defines how to build and test the release and how its formula installs.
 
 ## Releasing a version
 
-1. **Choose the version.** On GitHub, open Actions, then release, then
-   **Run workflow**, and type it (or `gh workflow run release.yml -f tag=vX.Y.Z`).
-   A pull request opens with the changelog's Unreleased notes under that version.
-2. **Merge it.** That's the release: once CI passes on main, the version is
-   tagged, checked and built.
-3. **Approve it.** Once everything is built, a comment on the pull request links
-   the run that waits for you. The comment then says where to get the release, or
-   what failed.
+1. **Choose the version.** Run `gh workflow run release.yml -f tag=vX.Y.Z`
+   or open Actions on GitHub, select release, choose **Run workflow** and
+   enter the version. The workflow opens a pull request with the changelog's
+   Unreleased notes under that version.
+2. **Merge the pull request.** Once CI passes on main, the workflow tags,
+   checks and builds the release.
+3. **Approve the release.** After the build, follow the link in the pull
+   request comment to approve the run. The comment then says where to get
+   the release or what failed.
 
-To pick up changes merged after the pull request opened, run the first step
-again with the same version. If tagging fails, rerun the failed run. If
-another commit lands before CI finishes on the release's, and CI cancels
-older runs, the version is tagged on that newer commit instead.
+To include changes merged after the pull request opened, repeat the first
+step with the same version. If tagging fails, rerun the failed workflow.
+
+If CI cancels the release commit's run when a newer commit arrives, the
+workflow tags the newer commit once CI passes.
 
 ## The actions
 
-One workflow, `release.yml`, runs three times: to open the pull request, to tag
-it after CI passes on main, and on the tag, where it checks, builds and publishes.
+`release.yml` runs three times. It opens the pull request, tags the release
+after CI passes on main, then runs on the tag to check, build and publish.
 
-- **`release/prepare`** opens the release's pull request: the changelog's
-  `## Unreleased` notes move under `## vX.Y.Z · DATE`, and `manifest` names a
-  `package.json` whose version to set. It pushes with `token`, which must be a
-  bot's (`BOT_TOKEN`), so CI runs on the pull request.
-- **`release/tag`** tags the checked-out main commit with its changelog's newest
-  version, if CI passed on it and the version has no tag yet; otherwise it does
-  nothing. `also` adds tags on the same commit, such as `go/{tag}` for a Go
-  module in a subfolder. `name` puts the release's own tag under a folder too:
-  `ts/{tag}` with `also: go/{tag}` tags `ts/vX.Y.Z` and `go/vX.Y.Z` and no
-  bare version, for a repository with more than one client. Start the release
-  workflow on `ts/v*` then; the other release actions take that tag as it is
-  and read the version after the folder. It pushes with `token`, which must be a bot's: a tag
-  pushed with the job's own token starts no workflow. Check out with `fetch-depth: 0`.
-- **`release/check`** checks a tag before anything is built: `vX.Y.Z` (or
-  `vX.Y.Z-suffix` for a pre-release), a nonempty `## vX.Y.Z` changelog section,
-  CI passed on main, and where the tag sits. `mode: on-main` is for a tag on
-  main; `mode: release-commit` is for a tag on one commit on top of main that
-  only adds its notes to the changelog. Check out with `fetch-depth: 0`.
-- **`release/notes`** writes the tag's changelog section to a file. Anything
-  after the tag in the heading, such as a date, is ignored.
-- **`release/publish`** creates the GitHub release with the files and notes; a
-  tag with a suffix becomes a pre-release.
-- **`release/status`** keeps one comment on the release's pull request. With
-  `state: ready`, after the build, it mentions whoever merged it and links the run
-  to approve; with `state: done`, after everything else, it says where to get the
-  release or which jobs failed. `links` adds places besides the GitHub release, one
-  `NAME URL` per line with `{tag}` and `{version}` filled in. Let its jobs fail
-  without failing the release (`continue-on-error`).
-- **`release/npm`** publishes a package tarball (from `npm pack`) to npm by
-  [trusted publishing](https://docs.npmjs.com/trusted-publishers): no npm token,
-  and npm attaches provenance. The tarball must hold the tag's version; a
-  pre-release goes under `next`. Rerunning is safe: it stops if npm already
-  serves those bytes and fails if it serves others. The job needs
-  `id-token: write` and the environment the package's trusted publisher names.
-- **`release/formula`** commits a formula the repository generated to
-  `Formula/NAME.rb` in a tap, only while the tag is the latest stable release,
-  checking again just before it pushes.
+- **`release/prepare`** opens the release pull request. It moves the changelog's
+  `## Unreleased` notes under `## vX.Y.Z · DATE`. Use `manifest` to name the
+  `package.json` whose version to set. Pass the bot's `BOT_TOKEN` as `token`
+  so the push triggers CI on the pull request.
+- **`release/tag`** tags the checked-out main commit with the newest version
+  in its changelog if CI passed and the version has no tag yet. Check out
+  with `fetch-depth: 0`. Use a bot's `token` because a tag pushed with the
+  job's own token starts no workflow.
+
+  Use `also` to add tags to the same commit, such as `go/{tag}` for a Go
+  module in a subfolder. Use `name` to put the release tag under a folder too.
+  For a repository with multiple clients, `ts/{tag}` with `also: go/{tag}`
+  creates `ts/vX.Y.Z` and `go/vX.Y.Z` without a bare version tag. In that
+  case, trigger the release workflow on `ts/v*`. The other release actions
+  accept the full tag and read the version after the folder.
+- **`release/check`** checks the tag before the build. The version must match
+  `vX.Y.Z` or, for a pre-release, `vX.Y.Z-suffix`. The action checks that the
+  changelog has a nonempty `## vX.Y.Z` section and that CI passed on main.
+  Check out with `fetch-depth: 0`.
+
+  Use `mode: on-main` for a tag on main. Use `mode: release-commit` for a tag
+  one commit ahead of main when that commit only adds the release notes to
+  the changelog.
+- **`release/notes`** writes the tag's changelog section to a file. It ignores
+  anything after the tag in the heading, such as a date.
+- **`release/publish`** creates the GitHub release with the files and notes.
+  A tag with a suffix becomes a pre-release.
+- **`release/status`** updates one comment on the release pull request. After
+  the build, `state: ready` mentions whoever merged the pull request and links
+  to the run that needs approval. At the end, `state: done` says where to get
+  the release or which jobs failed.
+
+  Use `links` to list other places to get the release, one `NAME URL` per
+  line. The action fills in `{tag}` and `{version}`. Use `continue-on-error`
+  so a failed status job doesn't fail the release.
+- **`release/npm`** publishes the tarball from `npm pack` to npm using
+  [trusted publishing](https://docs.npmjs.com/trusted-publishers). npm
+  attaches provenance. The job needs `id-token: write` and the environment
+  the package's trusted publisher names. It needs no npm token.
+
+  The tarball's version must match the tag's version. The action publishes
+  pre-releases under `next`. You can rerun it safely. If npm already serves
+  the same bytes, the action stops. If the bytes differ, it fails.
+- **`release/formula`** commits the formula your repository generates to
+  `Formula/NAME.rb` in a tap. It checks that the tag is the latest stable
+  release before committing and again just before pushing.
 
 ```yaml
 on:

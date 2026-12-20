@@ -1,9 +1,11 @@
 # `lint`
 
-Runs actionlint (with ShellCheck on every `run:` script) and zizmor over
-`.github/workflows`, on a Linux x64 runner. Both are downloaded at the versions
-pinned in [tools.json](../tools.json) and checked against its checksums; the
-weekly Tools workflow moves them to new releases once they are a week old.
+On a Linux x64 runner, `lint` checks `.github/workflows` with actionlint and
+zizmor. actionlint runs ShellCheck on every `run:` script.
+
+`lint` downloads the versions of actionlint and zizmor pinned in
+[tools.json](../tools.json) and verifies their checksums. The weekly Tools
+workflow updates the pins to releases at least a week old.
 
 ```yaml
 - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

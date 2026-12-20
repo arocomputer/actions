@@ -1,19 +1,21 @@
 # `triage`
 
-Labels as things arrive, from `.github/labels.json` on the default branch:
+`triage` labels incoming pull requests and issues using `.github/labels.json`
+on the default branch. These rules apply by default:
 
-- A pull request gets `area: NAME` for each area whose paths it changes (or the
-  name itself when it has a prefix of its own, such as `go: protocols`), a label
-  from `paths` for each that matches, `ci` for workflow and Dependabot changes,
-  `documentation` when it only changes docs, and `breaking` for a conventional
-  title with `!` (`feat!: ...`). Dependabot's own pull requests are skipped; its
-  config labels them.
-- An issue gets the areas and platform its form's **Area** and **Platform**
-  dropdowns name. Give the dropdowns the area and platform names as options.
-- When an issue's author replies, `status: needs info` comes off.
+- Pull requests get `area: NAME` for each area whose paths change. A prefixed
+  name such as `go: protocols` is its own label. Each matching rule in `paths`
+  adds its label. Workflow and Dependabot changes get `ci`. Changes to docs
+  alone get `documentation`. A conventional title with `!`, such as
+  `feat!: ...`, gets `breaking`. The action skips Dependabot's own pull
+  requests because Dependabot's configuration supplies their labels.
+- Issues get labels based on the **Area** and **Platform** dropdowns. Give
+  the dropdowns the area and platform names as options.
+- When an issue's author replies, the action removes `status: needs info`.
+  Otherwise it only adds labels and keeps any labels people added.
 
-These are defaults. `labels.json` can name the form's questions with `fields`, and
-change any part of a rule, or turn it off with `false`, with `rules`:
+Use `fields` in `labels.json` to name the form's questions. Use `rules` to
+change any part of a rule or set it to `false` to turn it off.
 
 ```json
 {
@@ -27,11 +29,12 @@ change any part of a rule, or turn it off with `false`, with `rules`:
 }
 ```
 
-The `config` input says where the file is, `.github/labels.json` by default.
+The `config` input sets the file path and defaults to `.github/labels.json`.
 
-It only adds labels, and never removes one a person added. It reads files and
-config through the API and never checks out the pull request, so it's safe on
-`pull_request_target`. GitHub blocks that event in public repositories by
+The action reads the file list and configuration through the API. It never
+checks out the pull request, so it's safe on `pull_request_target`.
+
+GitHub blocks that event in public repositories by
 default: allow it for this workflow file with an Actions policy (Settings →
 Actions → Policies, an event rule scoped to `.github/workflows/triage.yml`), or
 the workflow fails to start.

@@ -1,10 +1,10 @@
 # `docs`
 
-For Aro's products only: it reaches aro.computer.
+`docs` is for Aro products only. It sends aro.computer a `docs` dispatch so
+the site's Sync docs workflow publishes the product's guides and changelog
+within minutes.
 
-Sends aro.computer a `docs` dispatch, so its Sync docs workflow publishes the
-product's guides and changelog within minutes. Use thearobot's `BOT_TOKEN`, from
-the `Automations` environment.
+Use thearobot's `BOT_TOKEN` from the `Automations` environment.
 
 ```yaml
 on:

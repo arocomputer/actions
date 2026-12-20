@@ -1,8 +1,9 @@
 # `updates`
 
-Gives each Dependabot pull request a title and description that say what it
-updates. Instead of "Bump the "dependencies" group with 1 update across multiple
-ecosystems" and a page about Dependabot itself, a pull request reads:
+`updates` rewrites Dependabot pull requests to name the packages in the title
+and describe the changes. It replaces titles like 'Bump the "dependencies"
+group with 1 update across multiple ecosystems' and a page about Dependabot
+with a summary like this:
 
 > **chore(deps): update marked, @types/node and prettier**
 >
@@ -13,18 +14,20 @@ ecosystems" and a page about Dependabot itself, a pull request reads:
 > | [marked](https://github.com/markedjs/marked)     | 18.0.11 → 18.4.1 | Minor | Runtime     | [Changes](https://github.com/markedjs/marked/compare/v18.0.11...v18.4.1) |
 > | [prettier](https://github.com/prettier/prettier) | 3.9.10 → 3.10.3  | Minor | Development | [Changes](https://github.com/prettier/prettier/compare/3.9.10...3.10.3)  |
 
-- The title names the packages and keeps the repository's own prefix, such as
-  `build(deps)`. The squash commit takes it, so history reads the same way.
-- **Used by** comes from the default branch: `Runtime` and `Development` from
-  every `package.json`, `go.mod`, `Cargo.toml`, `pyproject.toml` and requirements file, `CI` for actions its
-  workflows use, and `Indirect` for anything else.
-- A major update is named in the first line, with a link to its release
-  notes. Each package's release notes stay, in one fold under its name, without the
-  commit list, which **Changes** links to.
-- A description it already wrote is left alone, and so is one Dependabot is
-  rebasing. When Dependabot rewrites its description, it's described again.
+- The title keeps the repository's prefix, such as `build(deps)`. The squash
+  commit takes it, so history reads the same way.
+- For **Used by**, the action checks the default branch. It identifies
+  `Runtime` and `Development` dependencies in `package.json`, `go.mod`,
+  `Cargo.toml`, `pyproject.toml` and requirements files. It marks actions
+  used in workflows as `CI` and everything else as `Indirect`.
+- The first line names major updates and links to their release notes.
+  Each package's notes appear in a collapsible section under its name.
+  The **Changes** link replaces the commit list.
+- The action skips descriptions it already wrote and pull requests that
+  Dependabot is rebasing. When Dependabot rewrites a description, the
+  action updates it again.
 
-Add `.github/workflows/updates.yml` to a repository:
+Add `.github/workflows/updates.yml` to your repository.
 
 ```yaml
 name: Describe updates
@@ -55,10 +58,12 @@ jobs:
           token: ${{ github.token }}
 ```
 
-It checks out the default branch (`github.sha` is the base for
-`pull_request_target`) to read the manifests, and never checks out or runs the
-pull request. The job's token can only read contents and edit pull requests, and
-its edits start no workflows, so its own rewrite doesn't run it again.
+The job checks out the default branch to read the manifests. For
+`pull_request_target`, `github.sha` refers to the base commit. The job never
+checks out or runs the pull request.
+
+The job's token can only read contents and edit pull requests. Its edits
+start no workflows, so they don't trigger another run.
 
 GitHub blocks `pull_request_target` in public repositories by default: allow it
 for this workflow file with an Actions policy (Settings → Actions → Policies, an

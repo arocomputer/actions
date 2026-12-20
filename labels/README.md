@@ -1,7 +1,9 @@
 # `labels`
 
-Keeps a repository's labels in line with one shared set, where every label has
-its own saturated color, so labels tell apart at a glance in light and dark.
+`labels` syncs your repository's labels with the shared set in
+[set.json](set.json). Each shared label has its own saturated color so you
+can tell them apart in light and dark modes.
+
 Aro's five strong colors carry the labels that matter most:
 
 | Label                | Color                 |
@@ -21,23 +23,22 @@ Aro's five strong colors carry the labels that matter most:
 | `area: NAME`         | each its own, in turn |
 | `platform: NAME`     | each platform its own |
 
-Areas take the next color from the set's area palette (pink, cyan, mint, olive,
-lilac, teal, apricot, violet) in the order `labels.json` lists them, or the
-`color` an area gives. macOS, Linux, Windows, iOS and Android each have one
-color everywhere.
+The action assigns area colors in the order `labels.json` lists the areas.
+The palette is pink, cyan, mint, olive, lilac, teal, apricot and violet.
+You can set an area's `color` to override the palette. macOS, Linux, Windows,
+iOS and Android each have the same color across repositories.
 
-An area named with a prefix of its own is its label as written, so a repository
-with more than one client can label by client: `"go: protocols"` becomes
-`go: protocols`, not `area: go: protocols`. The prefix is one lowercase word
-followed by a colon and a space.
+To label areas by client in a repository with multiple clients, prefix each
+area name with one lowercase word, a colon and a space. The action uses
+the name as written. For example, `"go: protocols"` becomes `go: protocols`
+without the extra prefix in `area: go: protocols`.
 
-For any other name, give the area its exact `"label"`: `"fixtures": {"label":
-"fixtures", ...}` becomes `fixtures`. Platforms can too, as `"platforms":
-{"macOS": {"label": "mac"}}`. The label it had before is renamed, so issues keep it.
+For any other name, set the area's `"label"`. The entry `"fixtures": {"label":
+"fixtures", ...}` becomes `fixtures`. For platforms, use `"platforms":
+{"macOS": {"label": "mac"}}`. The action renames the label it had before, so
+issues keep it.
 
-The set lives in [set.json](set.json). Another project can bring its own in the
-same shape with the `set` input. A repository adds its own
-areas, platforms and path rules in `.github/labels.json`:
+Add your repository's areas, platforms and path rules in `.github/labels.json`:
 
 ```json
 {
@@ -56,11 +57,13 @@ areas, platforms and path rules in `.github/labels.json`:
 }
 ```
 
-Each run creates what's missing and fixes colors and descriptions. It renames
-old names in place, so issues keep them (`github_actions` becomes `ci`,
-`area:x` becomes `area: x`), and deletes retired ones such as `wontfix` or
-Dependabot's language labels, but never a label still on an open issue or pull
-request. Labels it doesn't know are left alone.
+Each run creates missing labels and fixes colors and descriptions. It renames
+labels in place so issues keep them. For example, `github_actions` becomes
+`ci` and `area:x` becomes `area: x`.
+
+The action deletes retired labels such as `wontfix` and Dependabot's language
+labels unless an open issue or pull request still uses them. It leaves
+unknown labels alone.
 
 ```yaml
 on:
@@ -84,8 +87,8 @@ jobs:
           token: ${{ github.token }}
 ```
 
-Inputs besides `token`:
+Besides `token`, the action accepts these inputs:
 
-- `config`: the repository's label file, `.github/labels.json` by default.
-- `set`: a label set of your own, in [set.json](set.json)'s shape, instead of Aro's.
-- `dry-run`: `"true"` prints what would change and changes nothing.
+- `config` names the label file. It defaults to `.github/labels.json`.
+- Use `set` to supply your own labels in the format of [set.json](set.json).
+- Set `dry-run` to `"true"` to print the changes without applying them.
