@@ -219,7 +219,8 @@ changelog. Head every section with the whole tag:
 ```
 
 - Run `release/prepare` with `tag: go/v1.3.0`. It moves only the notes under
-  `## go/Unreleased` and opens the pull request from `release/go/v1.3.0`.
+  `## go/Unreleased`, to above the newest release and below every Unreleased
+  section, and opens the pull request from `release/go/v1.3.0`.
 - Run `release/tag` once per client, with `name: go/{tag}` and
   `name: ts/{tag}`. Each tags the newest version under its own folder.
 - Trigger the release workflow on both `go/v*` and `ts/v*`. `release/check`,

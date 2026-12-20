@@ -3,7 +3,8 @@
 # "## Unreleased" notes under "## TAG · DATE", leaves a fresh Unreleased above
 # them, and sets MANIFEST's version when one is named (a package.json). A tag
 # under folders (go/v1.2.0) releases the notes under "## go/Unreleased" when the
-# changelog has that section, so several clients can share one file. Merging
+# changelog has that section, so several clients can share one file; the release
+# goes below every client's Unreleased, above the releases before it. Merging
 # it is the release: release/tag tags the version once CI passes on main.
 # Running it again for the same version rebuilds the branch from the current
 # main and refreshes the open pull request, whose description holds the notes.
@@ -31,8 +32,15 @@ notes=$("$(dirname "$0")/../notes/notes.sh" "$unreleased" "$changelog")
 branch="release/$tag"
 git checkout -q -B "$branch"
 awk -v heading="## $tag · $(date -u +%Y-%m-%d)" -v unreleased="$unreleased" '
-  { print }
-  /^## / && $2 == unreleased { print ""; print heading }
+  function place() { if (last != "") print ""; print heading; printf "%s", notes; placed = 1 }
+  /^## / {
+    if (!placed && $2 !~ /^(.*\/)?Unreleased$/) place()
+    taking = ($2 == unreleased)
+    if (taking) { print; print ""; last = ""; next }
+  }
+  taking { notes = notes $0 "\n"; next }
+  { print; last = $0 }
+  END { if (!placed) place() }
 ' "$changelog" > "$changelog.new"
 mv "$changelog.new" "$changelog"
 git add -- "$changelog"

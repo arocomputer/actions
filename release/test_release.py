@@ -255,10 +255,17 @@ class PrepareTest(MainTest):
         result = self.prepare('go/v1.2.0', 'package.json')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertRegex(self.proposed('CHANGELOG.md', 'go/v1.2.0'),
-                         r'^# Changelog\n\n## go/Unreleased\n\n## go/v1\.2\.0 · \d{4}-\d\d-\d\d\n\nGo next\.\n\n## ts/Unreleased\n\n## go/v1\.1\.0 ')
+                         r'^# Changelog\n\n## go/Unreleased\n\n## ts/Unreleased\n\n## go/v1\.2\.0 · \d{4}-\d\d-\d\d\n\nGo next\.\n\n## go/v1\.1\.0 ')
         self.assertEqual(self.proposed('package.json', 'go/v1.2.0'), '{\n  "version": "1.2.0"\n}\n')
         self.assertIn('release: go/v1.2.0', (self.root / 'log.args').read_text())
         self.assertIn('needs exactly one nonempty', self.prepare('ts/v2.1.0').stderr)
+
+    def test_another_clients_unreleased_notes_stay_put_even_before_any_release(self):
+        self.main('# Changelog\n\n## go/Unreleased\n\nGo next.\n\n## ts/Unreleased\n\nTs next.\n')
+        result = self.prepare('go/v1.0.0')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertRegex(self.proposed('CHANGELOG.md', 'go/v1.0.0'),
+                         r'^# Changelog\n\n## go/Unreleased\n\n## ts/Unreleased\n\nTs next\.\n\n## go/v1\.0\.0 · \d{4}-\d\d-\d\d\n\nGo next\.\n\n?$')
 
     def test_releases_from_the_repositorys_default_branch(self):
         self.main(self.NOTES)
