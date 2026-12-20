@@ -3,7 +3,8 @@
 # releases: "on-main" when the tagged commit is on main, or "release-commit" when the
 # tag points at one commit on top of main that only adds its notes to the changelog.
 # The tag may sit under folders (ts/v1.2.0); its version is what follows them.
-# Either way the changelog needs a nonempty section for the version, and, unless CI is
+# Either way the changelog needs a nonempty section for the tag, or for its version
+# in a changelog that names no folder, and, unless CI is
 # empty, the CI workflow must have passed on main for the commit the release builds on.
 # Run it in a full clone (fetch-depth 0) with GH_TOKEN set.
 # DEFAULT_BRANCH names the branch releases come from, main unless set.
@@ -30,7 +31,7 @@ case $mode in
   *) echo "Unknown mode $mode: use on-main or release-commit." >&2; exit 1 ;;
 esac
 git show "$commit:$changelog" > "${TMPDIR:-/tmp}/changelog.md"
-"$(dirname "$0")/../notes/notes.sh" "$version" "${TMPDIR:-/tmp}/changelog.md" > /dev/null
+"$(dirname "$0")/../notes/notes.sh" "$tag" "${TMPDIR:-/tmp}/changelog.md" > /dev/null
 if [ -n "$ci" ]; then
   result=$(gh run list --workflow "$ci" --branch "$main" --event push --commit "$base" --json status,conclusion \
     -q '.[0] | "\(.status) \(.conclusion)"')

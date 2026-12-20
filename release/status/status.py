@@ -6,7 +6,7 @@ merged the pull request, and with "done" at the end, when the comment becomes
 where to get the release, or which jobs failed. The pull request is the merged
 one release/prepare opened, from the branch release/TAG; without one (a tag
 pushed by hand) there is nothing to tell. A tag under folders (ts/v1.2.0) is
-spoken of by its version, v1.2.0, which also names the pull request's branch.
+spoken of by its version, v1.2.0.
 """
 import os
 import sys
@@ -45,8 +45,10 @@ def main():
     if state not in {'ready', 'done'}:
         sys.exit(f'Unknown state {state}: use ready or done.')
     owner = repository.split('/')[0]
-    pulls = request(f'repos/{repository}/pulls?state=closed&head={quote(f"{owner}:release/{tag}", safe="")}')
-    number = next((pull['number'] for pull in pulls if pull['merged_at']), None)
+    # release/prepare names the branch after the whole tag; older ones used the version alone.
+    number = next((pull['number'] for branch in dict.fromkeys([ref, tag])
+                   for pull in request(f'repos/{repository}/pulls?state=closed&head={quote(f"{owner}:release/{branch}", safe="")}')
+                   if pull['merged_at']), None)
     if number is None:
         print(f'No merged pull request released {tag}; nothing to tell.')
         return

@@ -5,10 +5,13 @@ description: >-
   tags the version once CI passes on main. Run it from a workflow_dispatch on main.
 inputs:
   tag:
-    description: The version to release, vX.Y.Z or vX.Y.Z-suffix for a pre-release.
+    description: >-
+      The version to release, vX.Y.Z or vX.Y.Z-suffix for a pre-release. Put it
+      under a folder (go/vX.Y.Z) to release one client of several: its notes
+      are the changelog's "## go/Unreleased" section.
     required: true
   changelog:
-    description: The changelog, with the release's notes under "## Unreleased".
+    description: The changelog, with the release's notes under "## Unreleased" or the folder's own ("## go/Unreleased").
     default: CHANGELOG.md
   manifest:
     description: A package.json whose version the release sets, or empty.

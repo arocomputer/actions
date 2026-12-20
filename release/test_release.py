@@ -9,6 +9,8 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 CHANGELOG = '# Changelog\n\n## v1.1.0 · 2027-02-01\n\nSecond.\n\n- Faster.\n\n## v1.0.0\n\nFirst.\n'
+# One changelog for two clients: each section is headed by its whole tag.
+SHARED = '# Changelog\n\n## go/Unreleased\n\nGo next.\n\n## ts/Unreleased\n\n## go/v1.1.0 · 2027-02-01\n\nGo second.\n\n## ts/v2.0.0 · 2027-01-01\n\nTs second.\n\n## v1.0.0\n\nFirst.\n'
 
 
 def run(*args, cwd=None):
@@ -25,6 +27,11 @@ class NotesTest(unittest.TestCase):
     def test_prints_only_the_tags_section_whatever_follows_its_heading(self):
         self.assertEqual(self.notes('v1.1.0', CHANGELOG).stdout, 'Second.\n\n- Faster.\n')
         self.assertEqual(self.notes('v1.0.0', CHANGELOG).stdout, 'First.\n')
+
+    def test_a_tag_under_a_folder_reads_its_own_section_or_the_versions_without_one(self):
+        self.assertEqual(self.notes('go/v1.1.0', SHARED).stdout, 'Go second.\n')
+        self.assertEqual(self.notes('ts/v1.0.0', SHARED).stdout, 'First.\n')
+        self.assertIn('"## v1.1.0" section', self.notes('ts/v1.1.0', SHARED).stderr)
 
     def test_a_missing_empty_or_repeated_section_fails(self):
         for tag, text in [('v2.0.0', CHANGELOG), ('v1.0.0', '## v1.0.0\n\n'), ('v1.0.0', '## v1.0.0\nA\n## v1.0.0\nB\n')]:
@@ -184,6 +191,14 @@ class TagTest(MainTest):
         self.assertIn('v1.1.0 is already released', self.tag('go/{tag}', name='ts/{tag}').stdout)
         self.assertEqual(self.tags(), ['v1.1.0'])
 
+    def test_a_shared_changelog_releases_only_the_sections_under_the_tags_folder(self):
+        self.main(SHARED)
+        self.assertEqual(self.tag(name='go/{tag}').returncode, 0)
+        self.assertEqual(self.tag(name='ts/{tag}').returncode, 0)
+        self.assertEqual(self.tags(), ['go/v1.1.0', 'ts/v2.0.0'])
+        self.assertIn('No release yet', self.tag(name='py/{tag}').stdout)
+        self.assertEqual(self.tags(), ['go/v1.1.0', 'ts/v2.0.0'])
+
     def test_a_changelog_with_no_version_yet_tags_nothing(self):
         self.main('# Changelog\n\n## Unreleased\n\nFirst.\n')
         self.assertEqual(self.tag().returncode, 0)
@@ -225,6 +240,17 @@ class PrepareTest(MainTest):
                          r'^# Changelog\n\n## Unreleased\n\n## v1\.1\.0 · \d{4}-\d\d-\d\d\n\nFaster\.\n\n## v1\.0\.0\n\nFirst\.\n$')
         self.assertEqual(self.log.read_text(), 'pr create\n')
         self.assertIn('\n\nFaster.\n\n', (self.root / 'log.args').read_text())
+
+    def test_a_version_under_a_folder_takes_that_folders_unreleased_notes(self):
+        (self.clone / 'package.json').write_text('{\n  "version": "1.0.0"\n}\n')
+        self.main(SHARED)
+        result = self.prepare('go/v1.2.0', 'package.json')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertRegex(self.proposed('CHANGELOG.md', 'go/v1.2.0'),
+                         r'^# Changelog\n\n## go/Unreleased\n\n## go/v1\.2\.0 · \d{4}-\d\d-\d\d\n\nGo next\.\n\n## ts/Unreleased\n\n## go/v1\.1\.0 ')
+        self.assertEqual(self.proposed('package.json', 'go/v1.2.0'), '{\n  "version": "1.2.0"\n}\n')
+        self.assertIn('release: go/v1.2.0', (self.root / 'log.args').read_text())
+        self.assertIn('needs exactly one nonempty', self.prepare('ts/v2.1.0').stderr)
 
     def test_releases_from_the_repositorys_default_branch(self):
         self.main(self.NOTES)
