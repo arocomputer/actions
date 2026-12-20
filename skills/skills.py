@@ -8,7 +8,7 @@
 .agents/skills.json lists the sources:
 
     [{"from": "arocomputer/plugins", "at": "<commit>",
-      "skills": {"writings": "writings/skills/writings"}}]
+      "skills": {"writing": "writing/skills/writing"}}]
 
 Each key is a path under .agents/skills/ and each value the path it comes from in
 the source repository. A folder is copied whole and may hold nothing else; a

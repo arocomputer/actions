@@ -9,7 +9,7 @@ instead of a file someone edits by hand.
   the pinned commit, and names each file.
 - `mode: update` looks at each source's newest commit. When a skill you copy
   changed, it copies the new version in, moves the pin and opens a pull
-  request, `chore(skills): update writings`. A source that changed only
+  request, `chore(skills): update writing`. A source that changed only
   elsewhere is left alone.
 
 List the sources in `.agents/skills.json`:
@@ -20,7 +20,7 @@ List the sources in `.agents/skills.json`:
     "from": "arocomputer/plugins",
     "at": "<commit>",
     "skills": {
-      "writings": "writings/skills/writings",
+      "writing": "writing/skills/writing",
       "decomment": "decomment/skills/decomment"
     }
   },
