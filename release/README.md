@@ -41,6 +41,9 @@ after CI passes on main, then runs on the tag to check, build and publish.
   creates `ts/vX.Y.Z` and `go/vX.Y.Z` without a bare version tag. In that
   case, trigger the release workflow on `ts/v*`. The other release actions
   accept the full tag and read the version after the folder.
+
+  To release each client on its own, see
+  [one changelog for several clients](#one-changelog-for-several-clients).
 - **`release/check`** checks the tag before the build. The version must match
   `vX.Y.Z` or, for a pre-release, `vX.Y.Z-suffix`. The action checks that the
   changelog has a nonempty `## vX.Y.Z` section and that CI passed on main.
@@ -197,3 +200,28 @@ release:
         name: tool
         token: ${{ secrets.BOT_TOKEN }}
 ```
+
+## One changelog for several clients
+
+A repository with more than one client can release each on its own from one
+changelog. Head every section with the whole tag:
+
+```md
+## go/Unreleased
+
+## ts/Unreleased
+
+## go/v1.2.0 · 2027-02-01
+
+## ts/v2.0.0 · 2027-01-04
+```
+
+- Run `release/prepare` with `tag: go/v1.3.0`. It moves only the notes under
+  `## go/Unreleased` and opens the pull request from `release/go/v1.3.0`.
+- Run `release/tag` once per client, with `name: go/{tag}` and
+  `name: ts/{tag}`. Each tags the newest version under its own folder.
+- Trigger the release workflow on both `go/v*` and `ts/v*`. `release/check`,
+  `release/notes` and `release/status` take the tag as it is.
+
+A changelog with no heading under a folder works as before: every action
+reads the bare `## vX.Y.Z`.
