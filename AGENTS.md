@@ -12,7 +12,7 @@ GitHub's code for `arocomputer/actions/`.
 
 ## Setting up a repository
 
-Copy the workflows from [arocomputer/ask](https://github.com/arocomputer/ask/tree/main/.github/workflows),
+Copy the workflows from [arocomputer/ask](https://github.com/arocomputer/ask/tree/HEAD/.github/workflows),
 which uses every action, and change only what's the repository's own:
 
 | File                                         | Holds                                            | Change                                                                                                                  |

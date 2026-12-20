@@ -91,7 +91,7 @@ the Python actions use the runner's own Python 3 and `gh`.
 | [`release/npm`](release/)                       | Its releases publish a package to npm.                                                                           |
 | [`release/formula`](release/)                   | Its releases install with Homebrew from [arocomputer/homebrew-tap](https://github.com/arocomputer/homebrew-tap). |
 
-[arocomputer/ask](https://github.com/arocomputer/ask/tree/main/.github/workflows)
+[arocomputer/ask](https://github.com/arocomputer/ask/tree/HEAD/.github/workflows)
 uses every action. You can copy its workflows. Agents setting up or changing
 a repository should read [AGENTS.md](AGENTS.md) first.
 
