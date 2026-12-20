@@ -3,7 +3,8 @@ description: >-
   Publishes a GitHub release for an existing tag, with the given files and
   notes. A version with a suffix (v1.2.0-rc.1) is published as a pre-release, which
   "latest" and Homebrew formulas skip. Rerunning is safe: a release that already
-  exists, even half-finished, gets the files and notes again.
+  exists, even half-finished, gets its notes again and any file that's missing
+  or different.
 inputs:
   tag:
     description: The release tag.
@@ -53,7 +54,15 @@ runs:
         done <<< "$FILES"
         # A rerun after a later step failed, or after an upload broke off, finds the release there.
         if gh release view "$TAG" > /dev/null 2>&1; then
-          [ "${#files[@]}" -eq 0 ] || gh release upload "$TAG" "${files[@]}" --clobber
+          # Replacing a file takes it offline for a moment, so send only the files that
+          # aren't already there with the same contents.
+          have=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/${TAG//\//%2F}" \
+            --jq '.assets[] | select(.state == "uploaded") | "\(.name) \(.digest)"')
+          changed=()
+          for file in "${files[@]}"; do
+            grep -qxF "$(basename "$file") sha256:$(sha256sum "$file" | cut -d' ' -f1)" <<< "$have" || changed+=("$file")
+          done
+          [ "${#changed[@]}" -eq 0 ] || gh release upload "$TAG" "${changed[@]}" --clobber
           gh release edit "$TAG" --verify-tag --title "$TITLE" --notes-file "$NOTES" --draft=false "${latest[@]}"
           exit 0
         fi

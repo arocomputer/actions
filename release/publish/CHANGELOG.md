@@ -4,6 +4,10 @@ What changed in `release/publish`, for someone using it. Its releases are tagged
 `release/publish/vX.Y.Z`; the [README](../../README.md#versions) says what each kind of
 number means.
 
+## v1.2.1
+
+Rerunning a release no longer uploads files that are already there unchanged. Replacing one took it offline for a moment, so a download could fail while a rerun ran.
+
 ## v1.2.0
 
 The new `latest` input says whether GitHub marks the release "Latest". A repository that releases several clients can keep the mark on one of them. Left out, GitHub decides, as before.

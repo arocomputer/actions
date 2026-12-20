@@ -1,4 +1,5 @@
 """The release notes and checks, run against real temporary git repositories."""
+import hashlib
 import json
 import os
 import subprocess
@@ -41,24 +42,31 @@ class NotesTest(unittest.TestCase):
 class PublishTest(unittest.TestCase):
     """The publish step's own script, with a stand-in for gh that records its calls."""
 
-    def publish(self, exists, tag='v1.0.0', title='', latest=''):
+    def publish(self, exists, tag='v1.0.0', title='', latest='', assets=''):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             (root / 'app.tar.gz').write_text('app')
             gh = root / 'gh'
-            gh.write_text('#!/bin/sh\n[ "$2" = view ] && exit "$GH_VIEW"\necho "$@" >> calls\n')
+            (root / 'assets').write_text(assets)
+            gh.write_text('#!/bin/sh\n[ "$2" = view ] && exit "$GH_VIEW"\n[ "$1" = api ] && exec cat assets\necho "$@" >> calls\n')
             gh.chmod(0o755)
             script = textwrap.dedent((HERE / 'publish/action.yml').read_text().split('      run: |\n')[1])
-            env = {**os.environ, 'PATH': f'{root}:{os.environ["PATH"]}', 'GH_VIEW': '0' if exists else '1',
+            env = {**os.environ, 'PATH': f'{root}:{os.environ["PATH"]}', 'GITHUB_REPOSITORY': 'o/r', 'GH_VIEW': '0' if exists else '1',
                    'TAG': tag, 'TITLE': title or tag, 'FILES': '*.tar.gz\n', 'NOTES': 'notes.md', 'LATEST': latest}
             result = subprocess.run(['bash', '-c', script], cwd=root, env=env, text=True, capture_output=True)
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.calls = (root / 'calls').read_text().splitlines()
+            calls = root / 'calls'
+            self.calls = calls.read_text().splitlines() if calls.exists() else []
             return [call.split()[1] for call in self.calls]
 
     def test_a_rerun_finishes_the_release_it_finds_instead_of_failing(self):
         self.assertEqual(self.publish(exists=False), ['create'])
         self.assertEqual(self.publish(exists=True), ['upload', 'edit'])
+
+    def test_a_rerun_sends_only_the_files_that_are_missing_or_different(self):
+        app = 'sha256:' + hashlib.sha256(b'app').hexdigest()
+        self.assertEqual(self.publish(exists=True, assets=f'app.tar.gz {app}\n'), ['edit'])
+        self.assertEqual(self.publish(exists=True, assets='app.tar.gz sha256:0\n'), ['upload', 'edit'])
 
     def test_a_tag_under_a_folder_takes_its_own_title_and_is_a_pre_release_by_its_version(self):
         self.publish(exists=False, tag='ts/v1.0.0', title='v1.0.0')
