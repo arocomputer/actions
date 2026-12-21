@@ -4,6 +4,10 @@ What changed in `lint`, for someone using it. Its releases are tagged
 `lint/vX.Y.Z`; the [README](../README.md#versions) says what each kind of
 number means.
 
+## Unreleased
+
+- Moves zizmor from 1.30.1 to 1.33.1.
+
 ## v1.0.0
 
 The first release of `lint` on its own tag. It works exactly as in
