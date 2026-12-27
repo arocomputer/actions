@@ -20,6 +20,8 @@ on:
 permissions: {}
 jobs:
   report:
+    # The action ignores pull request runs, so don't start a runner for them.
+    if: github.event.workflow_run.event != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       actions: read

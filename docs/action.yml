@@ -1,7 +1,7 @@
 name: Publish docs
 description: >-
   Asks Aro's website to publish a product's docs and changelog now: it sends
-  arocomputer/www a docs dispatch, and the site's Sync docs workflow copies them,
+  arocomputer/www a docs dispatch naming this repository, and the site's Sync docs workflow copies them,
   checks every link and ships them once its CI passes. Run it when docs/ or
   CHANGELOG.md change on main.
 inputs:
@@ -19,4 +19,5 @@ runs:
       env:
         GH_TOKEN: ${{ inputs.token }}
         SITE: ${{ inputs.site }}
-      run: gh api "repos/$SITE/dispatches" -f event_type=docs
+      # The repository's name is the product's, so the site syncs that product alone.
+      run: gh api "repos/$SITE/dispatches" -f event_type=docs -f "client_payload[product]=${GITHUB_REPOSITORY#*/}"
