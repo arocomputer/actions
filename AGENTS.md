@@ -140,3 +140,11 @@ copy, and a `CHANGELOG.md` whose first section is `## v1.0.0`; a row in the
 root README's table, and a line in "Which ones an Aro repository needs" saying
 when to use it. CI finds the tests on its own, and the Release workflow
 releases it as `NAME/v1.0.0` once it merges.
+
+## Optimize
+
+What the `optimize` skill from [Aro's plugins](https://github.com/arocomputer/plugins/tree/main/optimize) needs to know about this repository.
+
+- **Contracts:** a released action's inputs, outputs and behavior.
+- **Benchmarks:** none. Count the API calls an action makes.
+- **Checks:** `./x check`.
