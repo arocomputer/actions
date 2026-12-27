@@ -1,10 +1,9 @@
 # Working with Aro's actions
 
 This repository holds the composite GitHub Actions every Aro repository
-shares. `CLAUDE.md` is a symlink to this file. The [README](README.md) lists
-the actions, which ones a repository needs and how versions work; each action's
-folder has a README with its inputs and a workflow to copy. Read them alongside
-this.
+shares. The [README](README.md) lists the actions, which ones a repository
+needs and how versions work; each action's folder has a README with its inputs
+and a workflow to copy. Read them alongside this.
 
 Who uses them: every Aro repository, this one included, and other repositories
 that pin them. To find every pin when you need to bump them by hand, search
@@ -22,28 +21,31 @@ which uses every action, and change only what's the repository's own:
 | `.github/workflows/labels.yml`, `triage.yml` | `labels`, `triage`                               | Nothing.                                                                                                                |
 | `.github/labels.json`                        | The repository's areas, platforms and path rules | Areas from its real folders: a few lowercase words, each with a description and path globs that match files.            |
 | `.github/workflows/report.yml`               | `report`                                         | The `workflows:` list: the names of workflows that run on `main` or on a release tag.                                                       |
-| `.github/workflows/ci.yml`                   | `plan`, `gate`, `bun`                            | The jobs and the `plan` rules:    which paths call for which jobs. Keep the last job's name `ci`.                       |
+| `.github/workflows/ci.yml`                   | `plan`, `gate`, `bun`                            | The jobs and the `plan` rules: which paths call for which jobs. Keep the last job's name `ci`.                       |
 | `.github/secrets.allow`                      | Findings the secret scan accepts                 | Only if the scan flags something that is checked and not a secret.                                                      |
 | `.github/dependabot.yml`                     | Pin updates                                      | Include `github-actions`, put every entry in one group, and give each `labels: [dependencies]`.                         |
 | `.githooks/pre-commit`                        | The pre-commit hook                              | Keep the Gitleaks block; add the repository's own fast check of staged files, such as gofmt, below it.                 |
 
 Then:
 
-1. Pin each `uses:` to its action's latest release:
-   `git ls-remote --tags --sort=-v:refname https://github.com/arocomputer/actions 'NAME/v*' | head -1`
-   gives the commit and tag, written as
-   `arocomputer/actions/NAME@<sha> # NAME/vX.Y.Z`. Never pin a branch or a bare
-   tag. Put every
-   ecosystem in `dependabot.yml` in one group (a multi-ecosystem group when
-   there are several, as the README shows), so each week brings one pull request
-   for everything.
+1. Pin each `uses:` to the commit of its action's latest release and group
+   every ecosystem in `dependabot.yml`, as the README's
+   [Using them](README.md#using-them) shows. Never pin a branch or a bare tag.
 2. Run the secret scan over the whole history before adding `guard.yml`. Every
    finding is a real secret to rotate and remove, or a checked public value whose
    fingerprint goes in `.github/secrets.allow`.
 3. Run actionlint and zizmor on the workflows, as `lint` will.
-4. After the pull request merges, `Labels` runs and creates the labels. Add the
+4. After the pull request merges, `labels` runs and creates the labels. Add the
    repository to the Guard ruleset's list in the org settings once its
    `guard.yml` has passed on `main`.
+
+## The `./x` commands
+
+Every repository's `./x` uses the same words for the same things, and has only
+the ones it needs: `setup` (once per clone), `check` (what to run before a pull
+request), `format`, `types`, `lint`, `test`, `workflows` (actionlint and the
+rest over `.github/workflows`) and `package` (build and verify what a release
+ships). The scripts behind it live in `scripts/`, not `.github/`.
 
 ## Git hooks
 
@@ -60,12 +62,9 @@ Copy them from this repository's `.githooks/`, and keep them executable.
   builds belong in `./x check` and CI. Leave it out when the only such check is
   slow, as in a macOS build.
 
-Install them once per clone with `git config core.hooksPath .githooks`, which
-`./x hooks` runs, or `./x setup` where a repository has one. No package is
-needed, so a Go repository needs neither Node nor Bun for its hooks. Say which
-command in the repository's setup docs. Keep `.githooks/` at the root, not in
-`.github/`: hooks run on people's machines, and `.github/` holds what GitHub
-reads.
+`./x setup` installs them, once per clone, with
+`git config core.hooksPath .githooks`. Keep `.githooks/` at the root:
+`.github/` holds what GitHub reads.
 
 ## Rules every workflow here follows
 
@@ -128,7 +127,9 @@ A merged change reaches no one until it's released. To release an action,
 rename `## Unreleased` to `## vX.Y.Z` in its changelog in a pull request,
 choosing the number by the README's rules; when it merges and CI passes on
 main, the Release workflow tags `NAME/vX.Y.Z` and publishes it. Several actions
-can release from one pull request. Repositories get it through Dependabot's next weekly run; when
+can release from one pull request. Each release gets its own empty commit on
+top of main: Dependabot identifies a pinned commit by its last tag, so two
+actions must never share one. Repositories get it through Dependabot's next weekly run; when
 it fixes something urgent, bump their pins yourself.
 
 ## Adding an action
