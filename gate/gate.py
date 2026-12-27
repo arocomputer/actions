@@ -9,7 +9,8 @@ must succeed when the plan calls for PART and be skipped when it doesn't.
 
 The plan is the "plan" output of the job named changes, as the changes action
 writes it. A job that fails, is cancelled, or is skipped against the plan fails
-the gate, and so does a skipped job when there is no plan to say so.
+the gate, and so does a skipped job when there is no plan to say so. A PART the
+plan doesn't have is refused, so a misspelled name can't pass as a planned skip.
 """
 import json
 import os
@@ -26,10 +27,12 @@ def expected(needs, jobs):
         job, _, part = (word.strip() for word in line.partition(':'))
         if job not in needs or not part:
             raise ValueError(f'Not "JOB: PART" for a job this one needs: {line.strip()}')
-        called = plan.get(part.lstrip('!')) is True
-        want[job] = 'success' if called != part.startswith('!') else 'skipped'
-    if not plan:
-        want = {job: 'success' for job in needs}
+        if not plan:
+            continue
+        name = part.lstrip('!')
+        if name not in plan:
+            raise ValueError(f'{job} names the part {name}, which the plan does not have: {", ".join(plan)}')
+        want[job] = 'success' if (plan[name] is True) != part.startswith('!') else 'skipped'
     return want
 
 

@@ -48,4 +48,5 @@ in when the part is skipped. The job that runs `changes` must be named
 ```
 
 `lint` isn't listed, so it must always succeed. If `changes` fails there is no
-plan, and every job is expected to have succeeded.
+plan, and every job is expected to have succeeded. A part the plan doesn't
+have fails the gate, so a misspelled name can't pass as a planned skip.

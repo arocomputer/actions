@@ -52,6 +52,7 @@ class Changed(unittest.TestCase):
 
     def test_a_new_branch_a_full_listing_and_other_events_are_unknown(self):
         self.assertIsNone(changes.changed('push', {**self.event, 'before': '0' * 40}))
+        self.assertIsNone(changes.changed('push', {**self.event, 'forced': True}))
         self.assertIsNone(changes.changed('workflow_dispatch', self.event))
         with mock.patch.object(changes, 'request', return_value={'files': [{'filename': 'a'}] * 300}):
             self.assertIsNone(changes.changed('push', self.event))

@@ -16,7 +16,8 @@ pattern, * matches any run of characters, "/" included. A path no rule matches
 calls for every part, so a new folder is checked until a rule says otherwise.
 
 The paths come from GitHub: a pull request's files, or what a push changed. Any
-other event, a change too large to list, or a failed lookup calls for every part.
+other event, a new or force-pushed branch, a change too large to list, or a
+failed lookup calls for every part.
 Run it in a workflow with GH_TOKEN set.
 """
 import json
@@ -63,7 +64,7 @@ def changed(name, event):
     repository = event.get('repository', {}).get('full_name')
     if name == 'pull_request':
         files = [f for page in pages(f'repos/{repository}/pulls/{event["number"]}/files?per_page=100') for f in page]
-    elif name == 'push' and set(event.get('before', '0')) != {'0'}:
+    elif name == 'push' and set(event.get('before', '0')) != {'0'} and not event.get('forced'):
         files = request(f'repos/{repository}/compare/{event["before"]}...{event["after"]}').get('files') or []
     else:
         return None

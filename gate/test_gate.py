@@ -46,6 +46,10 @@ class Gate(unittest.TestCase):
         with self.assertRaises(ValueError):
             gate.problems(needs({'go': True}, go='success'), 'unit: go')
 
+    def test_a_part_the_plan_does_not_have_is_refused(self):
+        with self.assertRaises(ValueError):
+            gate.problems(needs({'go': True}, go='skipped'), 'go: golang')
+
 
 if __name__ == '__main__':
     unittest.main()
