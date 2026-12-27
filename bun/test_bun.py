@@ -1,5 +1,6 @@
-"""Tests for bun.sh: what it refuses before it downloads anything."""
+"""Tests for bun.sh: what it refuses before it downloads anything, and its pinned key."""
 import os
+import re
 import subprocess
 import tempfile
 import unittest
@@ -26,6 +27,12 @@ class Bun(unittest.TestCase):
         result = run('1.2.3', system='Windows')
         self.assertEqual(result.returncode, 1)
         self.assertIn('not Windows X64', result.stderr)
+
+    def test_the_key_beside_the_script_is_the_one_it_pins(self):
+        pinned = re.search(r'^SIGNER=(\w+)$', SCRIPT.read_text(), re.M).group(1)
+        shown = subprocess.run(['gpg', '--show-keys', '--with-colons', str(SCRIPT.parent / 'key.asc')],
+                               capture_output=True, text=True, check=True).stdout
+        self.assertEqual(re.search(r'^fpr:+(\w+):', shown, re.M).group(1), pinned)
 
 
 if __name__ == '__main__':

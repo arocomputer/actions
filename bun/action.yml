@@ -1,7 +1,7 @@
 name: Install Bun
 description: >-
   Installs Bun at the version a file names, from Bun's own release, checked
-  against the release's SHA-256 list, and puts bun and bunx on PATH. Check out
+  against the release's signed SHA-256 list, and puts bun and bunx on PATH. Check out
   the repository first when the version comes from a file. Saves no cache.
 inputs:
   version-file:
