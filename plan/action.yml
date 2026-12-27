@@ -1,4 +1,4 @@
-name: Plan checks from changes
+name: Plan
 description: >-
   Reads the paths a pull request or push changed and decides which parts of the
   repository they call for checking, by rules the workflow gives, so the jobs
@@ -25,4 +25,4 @@ runs:
       env:
         GH_TOKEN: ${{ inputs.token }}
         RULES: ${{ inputs.rules }}
-      run: python3 "$GITHUB_ACTION_PATH/changes.py"
+      run: python3 "$GITHUB_ACTION_PATH/plan.py"

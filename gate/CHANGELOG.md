@@ -6,4 +6,4 @@ number means.
 
 ## v1.0.0
 
-The one check a branch requires: passes only when every job before it succeeded, or was skipped by the `changes` action's plan.
+The one check a branch requires: passes only when every job before it succeeded, or was skipped by the `plan` action's plan.

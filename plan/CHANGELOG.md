@@ -1,7 +1,7 @@
 # Changelog
 
-What changed in `changes`, for someone using it. Its releases are tagged
-`changes/vX.Y.Z`; the [README](../README.md#versions) says what each kind of
+What changed in `plan`, for someone using it. Its releases are tagged
+`plan/vX.Y.Z`; the [README](../README.md#versions) says what each kind of
 number means.
 
 ## v1.0.0
