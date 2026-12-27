@@ -1,0 +1,39 @@
+#!/bin/sh
+# Installs Bun at VERSION, or the version VERSION_FILE names, from Bun's own
+# GitHub release: downloads the archive for this runner, checks it against the
+# release's SHASUMS256.txt, and puts bun on PATH for the steps that follow.
+# Linux and macOS, x64 and arm64.
+set -eu
+version=${VERSION:-$(cat "$VERSION_FILE")}
+version=${version#bun-}
+version=${version#v}
+case "$version" in
+  [0-9]*.[0-9]*.[0-9]*) ;;
+  *) echo "Expected a Bun version such as 1.2.3, not $version." >&2; exit 1 ;;
+esac
+case "$RUNNER_OS-$RUNNER_ARCH" in
+  Linux-X64) asset=bun-linux-x64 ;;
+  Linux-ARM64) asset=bun-linux-aarch64 ;;
+  macOS-X64) asset=bun-darwin-x64 ;;
+  macOS-ARM64) asset=bun-darwin-aarch64 ;;
+  *) echo "bun installs on Linux and macOS runners, not $RUNNER_OS $RUNNER_ARCH." >&2; exit 1 ;;
+esac
+dir=$RUNNER_TEMP/bun
+release=https://github.com/oven-sh/bun/releases/download/bun-v$version
+mkdir -p "$dir"
+cd "$dir"
+curl --fail --silent --show-error --location --retry 3 --remote-name "$release/$asset.zip" --remote-name "$release/SHASUMS256.txt"
+sums=$(grep " $asset.zip\$" SHASUMS256.txt)
+if command -v sha256sum > /dev/null; then
+  echo "$sums" | sha256sum --check --strict --quiet
+else
+  echo "$sums" | shasum -a 256 --check --quiet
+fi
+unzip -q -o "$asset.zip"
+mkdir -p bin
+mv "$asset/bun" bin/bun
+ln -sf bun bin/bunx
+rm -r "$asset" "$asset.zip" SHASUMS256.txt
+echo "$dir/bin" >> "$GITHUB_PATH"
+[ "$(bin/bun --version)" = "$version" ] || { echo "The archive holds Bun $(bin/bun --version), not $version." >&2; exit 1; }
+echo "Installed Bun $version"

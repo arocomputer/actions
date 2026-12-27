@@ -18,6 +18,7 @@ from pathlib import Path
 # Shared files each action runs besides its own folder. Add to it when an action
 # starts using something outside its folder.
 USES = {
+    'changes': ['lib/github.py'],
     'labels': ['lib/config.py', 'lib/github.py'],
     'lint': ['lib/tool.sh', 'tools.json'],
     'report': ['lib/github.py'],

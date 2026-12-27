@@ -1,0 +1,20 @@
+name: Install Bun
+description: >-
+  Installs Bun at the version a file names, from Bun's own release, checked
+  against the release's SHA-256 list, and puts bun and bunx on PATH. Check out
+  the repository first when the version comes from a file. Saves no cache.
+inputs:
+  version-file:
+    description: The file that holds the version, such as 1.2.3.
+    default: .bun-version
+  version:
+    description: The version to install instead of the file's.
+    default: ""
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        VERSION_FILE: ${{ inputs.version-file }}
+        VERSION: ${{ inputs.version }}
+      run: sh "$GITHUB_ACTION_PATH/bun.sh"
