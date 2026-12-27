@@ -25,7 +25,7 @@ which uses every action, and change only what's the repository's own:
 | `.github/workflows/ci.yml`                   | `plan`, `gate`, `bun`                            | The jobs and the `plan` rules:    which paths call for which jobs. Keep the last job's name `ci`.                       |
 | `.github/secrets.allow`                      | Findings the secret scan accepts                 | Only if the scan flags something that is checked and not a secret.                                                      |
 | `.github/dependabot.yml`                     | Pin updates                                      | Include `github-actions`, put every entry in one group, and give each `labels: [dependencies]`.                         |
-| `.husky/pre-commit`                          | The pre-commit hook                              | Keep the Gitleaks block; add the repository's own fast check of staged files, such as gofmt, below it.                 |
+| `.githooks/pre-commit`                        | The pre-commit hook                              | Keep the Gitleaks block; add the repository's own fast check of staged files, such as gofmt, below it.                 |
 
 Then:
 
@@ -47,24 +47,25 @@ Then:
 
 ## Git hooks
 
-Every repository has the same two hooks, run by [Husky](https://typicode.github.io/husky/).
-Copy them from this repository's `.husky/`.
+Every repository has the same two hooks, plain scripts that Git runs itself.
+Copy them from this repository's `.githooks/`, and keep them executable.
 
-- `.husky/pre-commit` scans staged changes with Gitleaks, so a secret is stopped
+- `.githooks/pre-commit` scans staged changes with Gitleaks, so a secret is stopped
   before it's committed rather than after it's pushed, and stops leftover merge
   conflict markers. Below that goes the repository's own check of staged files,
   if it has one, such as gofmt or Prettier. Hooks check and never rewrite files.
   Without Gitleaks the hook only warns: CI's secret scan stays the gate.
-- `.husky/pre-push` runs the compile-level check CI would otherwise fail on:
+- `.githooks/pre-push` runs the compile-level check CI would otherwise fail on:
   `go vet ./...`, the typecheck, or clippy. It must take seconds; tests and
   builds belong in `./x check` and CI. Leave it out when the only such check is
   slow, as in a macOS build.
 
-Install them once per clone: `./x hooks` (`bunx husky@9.1.7`) where there's
-an `./x`; in a Bun or Node repository, Husky as an exact dev dependency with
-`"prepare": "husky"`, so installing dependencies installs the hooks. Say which
-in the repository's setup docs. Keep `.husky/` at the root, not in `.github/`:
-hooks run on people's machines, and `.github/` holds what GitHub reads.
+Install them once per clone with `git config core.hooksPath .githooks`, which
+`./x hooks` runs, or `./x setup` where a repository has one. No package is
+needed, so a Go repository needs neither Node nor Bun for its hooks. Say which
+command in the repository's setup docs. Keep `.githooks/` at the root, not in
+`.github/`: hooks run on people's machines, and `.github/` holds what GitHub
+reads.
 
 ## Rules every workflow here follows
 

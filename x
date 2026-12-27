@@ -5,7 +5,7 @@
 #   ./x secrets  Gitleaks over the whole history, as the secrets action does
 #   ./x versions every action changed since its last tag has a changelog line
 #   ./x check    all four
-#   ./x hooks    install the pre-commit hook (Husky), once per clone
+#   ./x hooks    point Git at the hooks in .githooks, once per clone
 # lint and secrets fetch the tools pinned in tools.json into target/tools (Linux x64).
 set -eu
 cd "$(dirname "$0")"
@@ -37,12 +37,18 @@ run_versions() {
   python3 .github/versions/versions.py check
 }
 
+# Hooks are installed per clone, so say when a check runs without them.
+hooks_hint() {
+  [ -n "${CI-}" ] || [ "$(git config core.hooksPath 2> /dev/null)" = .githooks ] ||
+    echo "x: this clone's Git hooks aren't installed; run ./x hooks." >&2
+}
+
 case ${1:-help} in
   test) run_test ;;
   lint) run_lint ;;
   secrets) run_secrets ;;
   versions) run_versions ;;
-  check) run_test; run_lint; run_secrets; run_versions ;;
-  hooks) bunx husky@9.1.7 ;;
+  check) hooks_hint; run_test; run_lint; run_secrets; run_versions ;;
+  hooks) git config core.hooksPath .githooks ;;
   *) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac
