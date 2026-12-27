@@ -1,3 +1,4 @@
+import json
 import subprocess
 import tempfile
 import unittest
@@ -61,6 +62,22 @@ class RepositoryTest(unittest.TestCase):
         self.write('labels/test_labels.py', 'test\n')
         self.commit()
         self.assertEqual(self.run_script('check').returncode, 0)
+
+    def test_check_asks_only_the_action_whose_tool_moved(self):
+        tools = {'zizmor': {'action': 'lint', 'version': '1'}, 'gitleaks': {'action': 'secrets', 'version': '1'}}
+        for name in ('lint', 'secrets'):
+            self.write(f'{name}/action.yml', f'name: {name}\n')
+            self.write(f'{name}/CHANGELOG.md', '# Changelog\n\n## v1.0.0\n\n- First.\n')
+        self.write('tools.json', json.dumps(tools))
+        self.commit()
+        self.git('tag', 'lint/v1.0.0')
+        self.git('tag', 'secrets/v1.0.0')
+        tools['zizmor']['version'] = '2'
+        self.write('tools.json', json.dumps(tools))
+        self.commit()
+        problems = self.run_script('check').stderr
+        self.assertIn('lint changed', problems)
+        self.assertNotIn('secrets changed', problems)
 
     def test_pending_lists_only_untagged_versions(self):
         self.assertEqual(self.run_script('pending').stdout, '')
