@@ -1,0 +1,28 @@
+name: Plan
+description: >-
+  Reads the paths a pull request or push changed and decides which parts of the
+  repository they call for checking, by rules the workflow gives, so the jobs
+  of the other parts can be skipped. Needs no checkout.
+inputs:
+  rules:
+    description: >-
+      One rule a line, "PARTS: PATTERN PATTERN ...". A path follows the first
+      rule that matches it. PARTS is one or more names, all, or none; in a
+      pattern, * also matches "/". A path no rule matches calls for every part.
+    required: true
+  token:
+    description: A token that can read the pull request's files (pull requests read).
+    default: ${{ github.token }}
+outputs:
+  plan:
+    description: Each part and whether it's called for, as JSON, such as {"go":true,"rust":false}.
+    value: ${{ steps.plan.outputs.plan }}
+runs:
+  using: composite
+  steps:
+    - id: plan
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        RULES: ${{ inputs.rules }}
+      run: python3 "$GITHUB_ACTION_PATH/plan.py"
