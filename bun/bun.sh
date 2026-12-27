@@ -8,7 +8,6 @@ set -eu
 version=${VERSION:-$(cat "$VERSION_FILE")}
 version=${version#bun-}
 version=${version#v}
-# The version becomes part of the download address, so nothing but a version may pass.
 printf '%s\n' "$version" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?' ||
   { echo "Expected a Bun version such as 1.2.3, not $version." >&2; exit 1; }
 case "$RUNNER_OS-$RUNNER_ARCH" in
@@ -29,7 +28,6 @@ if command -v sha256sum > /dev/null; then
 else
   have=$(shasum -a 256 "$asset.zip" | cut -d' ' -f1)
 fi
-# One line for the archive, and it must be a whole SHA-256.
 printf '%s\n' "$want" | grep -Eqx '[0-9a-f]{64}' && [ "$have" = "$want" ] ||
   { echo "$asset.zip doesn't match the release's SHASUMS256.txt." >&2; exit 1; }
 unzip -q -o "$asset.zip"

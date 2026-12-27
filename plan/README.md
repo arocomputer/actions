@@ -16,9 +16,9 @@ Give it rules, one a line, as `PARTS: PATTERN PATTERN ...`:
 - A path no rule matches calls for every part. A new folder is checked until a
   rule says which part it belongs to.
 
-A run by hand, a push of a new branch, a force push, a change too large for GitHub to list
-(3,000 files in a pull request, 300 in a push) and a failed lookup call for
-every part too.
+A run by hand, a push of a new branch, a force push, a change too large for
+GitHub to list (3,000 files in a pull request, 300 in a push) and a failed
+lookup call for every part too.
 
 The `plan` output is JSON, such as `{"go":true,"rust":false}`. Skip a job with
 `fromJSON`, and let [`gate`](../gate/) be the required check, so a skipped job

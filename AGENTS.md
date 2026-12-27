@@ -24,7 +24,7 @@ which uses every action, and change only what's the repository's own:
 | `.github/workflows/ci.yml`                   | `plan`, `gate`, `bun`                            | The jobs and the `plan` rules: which paths call for which jobs. Keep the last job's name `ci`.                       |
 | `.github/secrets.allow`                      | Findings the secret scan accepts                 | Only if the scan flags something that is checked and not a secret.                                                      |
 | `.github/dependabot.yml`                     | Pin updates                                      | Include `github-actions`, put every entry in one group, and give each `labels: [dependencies]`.                         |
-| `.githooks/pre-commit`                        | The pre-commit hook                              | Keep the Gitleaks block; add the repository's own fast check of staged files, such as gofmt, below it.                 |
+| `.githooks/pre-commit`                       | The pre-commit hook                              | Keep the Gitleaks block; add the repository's own fast check of staged files, such as gofmt, below it.                 |
 
 Then:
 
@@ -129,8 +129,8 @@ choosing the number by the README's rules; when it merges and CI passes on
 main, the Release workflow tags `NAME/vX.Y.Z` and publishes it. Several actions
 can release from one pull request. Each release gets its own empty commit on
 top of main: Dependabot identifies a pinned commit by its last tag, so two
-actions must never share one. Repositories get it through Dependabot's next weekly run; when
-it fixes something urgent, bump their pins yourself.
+actions must never share one. Repositories get it through Dependabot's next
+weekly run; when it fixes something urgent, bump their pins yourself.
 
 ## Adding an action
 
