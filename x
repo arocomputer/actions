@@ -5,7 +5,7 @@
 #   ./x secrets  Gitleaks over the whole history, as the secrets action does
 #   ./x versions every action changed since its last tag has a changelog line
 #   ./x check    all four
-#   ./x hooks    install the pre-commit hook (Husky), once per clone
+#   ./x hooks    point Git at the hooks in .githooks, once per clone
 # lint and secrets fetch the tools pinned in tools.json into target/tools (Linux x64).
 set -eu
 cd "$(dirname "$0")"
@@ -43,6 +43,6 @@ case ${1:-help} in
   secrets) run_secrets ;;
   versions) run_versions ;;
   check) run_test; run_lint; run_secrets; run_versions ;;
-  hooks) bunx husky@9.1.7 ;;
+  hooks) git config core.hooksPath .githooks ;;
   *) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac
