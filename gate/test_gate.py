@@ -7,10 +7,10 @@ import gate
 JOBS = 'go: go\nrust: rust\ndocs: !go'
 
 
-def needs(plan=None, **results):
+def needs(parts=None, **results):
     jobs = {job: {'result': result, 'outputs': {}} for job, result in results.items()}
-    jobs['changes'] = {'result': results.get('changes', 'success'),
-                       'outputs': {} if plan is None else {'plan': json.dumps(plan)}}
+    jobs['plan'] = {'result': results.get('plan', 'success'),
+                       'outputs': {} if parts is None else {'plan': json.dumps(parts)}}
     return jobs
 
 
@@ -39,7 +39,7 @@ class Gate(unittest.TestCase):
         self.assertEqual(gate.problems(results, JOBS), ['go was expected to end as skipped, not success.'])
 
     def test_no_plan_expects_every_job(self):
-        results = needs(None, changes='failure', go='skipped', rust='skipped', docs='skipped')
+        results = needs(None, plan='failure', go='skipped', rust='skipped', docs='skipped')
         self.assertEqual(len(gate.problems(results, JOBS)), 4)
 
     def test_a_job_the_gate_does_not_need_is_refused(self):

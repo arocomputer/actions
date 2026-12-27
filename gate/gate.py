@@ -7,7 +7,7 @@ JOBS names the jobs that a plan may skip, one a line as "JOB: PART": such a job
 must succeed when the plan calls for PART and be skipped when it doesn't.
 "JOB: !PART" is the reverse, for a job that stands in when PART is skipped.
 
-The plan is the "plan" output of the job named changes, as the changes action
+The plan is the "plan" output of the job named plan, as the plan action
 writes it. A job that fails, is cancelled, or is skipped against the plan fails
 the gate, and so does a skipped job when there is no plan to say so. A PART the
 plan doesn't have is refused, so a misspelled name can't pass as a planned skip.
@@ -19,7 +19,7 @@ import sys
 
 def expected(needs, jobs):
     """What each job's result should be, as {job: 'success' | 'skipped'}."""
-    plan = json.loads(needs.get('changes', {}).get('outputs', {}).get('plan') or '{}')
+    plan = json.loads(needs.get('plan', {}).get('outputs', {}).get('plan') or '{}')
     want = {job: 'success' for job in needs}
     for line in jobs.splitlines():
         if not line.strip():

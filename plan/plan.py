@@ -1,7 +1,7 @@
 """Decides which parts of a repository a change calls for checking, so CI can skip the jobs of the rest.
 
-    changes.py    prints the plan as JSON, such as {"go": true, "rust": false},
-                  and writes it to GITHUB_OUTPUT as plan
+    plan.py    prints the plan as JSON, such as {"go": true, "rust": false},
+               and writes it to GITHUB_OUTPUT as plan
 
 RULES holds one rule a line, "PARTS: PATTERN PATTERN ...":
 

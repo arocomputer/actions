@@ -22,19 +22,19 @@ jobs:
 Require `ci` in the branch's ruleset and nothing else from the workflow, so
 jobs can come and go without a change to the ruleset.
 
-## With `changes`
+## With `plan`
 
-When [`changes`](../changes/) plans which jobs run, list the jobs it may skip
+When [`plan`](../plan/) plans which jobs run, list the jobs it may skip
 under `jobs`, one a line as `JOB: PART`. Such a job must succeed when the plan
 calls for its part and be skipped when it doesn't; both a skip against the plan
 and a run against it fail. `JOB: !PART` is the reverse, for a job that stands
-in when the part is skipped. The job that runs `changes` must be named
-`changes`, give its `plan` output, and be in `needs`:
+in when the part is skipped. The job that runs `plan` must be named
+`plan`, give its `plan` output, and be in `needs`:
 
 ```yaml
   ci:
     if: always()
-    needs: [changes, go, rust, docs, lint]
+    needs: [plan, go, rust, docs, lint]
     runs-on: ubuntu-latest
     permissions: {}
     steps:
@@ -47,6 +47,6 @@ in when the part is skipped. The job that runs `changes` must be named
             docs: !go
 ```
 
-`lint` isn't listed, so it must always succeed. If `changes` fails there is no
+`lint` isn't listed, so it must always succeed. If `plan` fails there is no
 plan, and every job is expected to have succeeded. A part the plan doesn't
 have fails the gate, so a misspelled name can't pass as a planned skip.

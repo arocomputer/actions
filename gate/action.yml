@@ -1,7 +1,7 @@
 name: Gate
 description: >-
   The one check a branch requires: passes only when every job the gate job
-  needs succeeded, or was skipped by the changes action's plan. Run it in a job
+  needs succeeded, or was skipped by the plan action's plan. Run it in a job
   with if: always().
 inputs:
   needs:
@@ -11,7 +11,7 @@ inputs:
     description: >-
       The jobs a plan may skip, one a line as "JOB: PART": the job must succeed
       when the plan calls for PART and be skipped when it doesn't. "JOB: !PART"
-      is the reverse. The plan is the plan output of the job named changes.
+      is the reverse. The plan is the plan output of the job named plan.
     default: ""
 runs:
   using: composite

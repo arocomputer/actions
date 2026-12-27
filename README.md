@@ -21,7 +21,7 @@ reports and releases. You can use all but `docs` in any repository.
 | [`release/formula`](release/) | Puts the release's Homebrew formula in a tap                     |
 | [`docs`](docs/)               | Asks aro.computer to publish an Aro product's docs and changelog |
 | [`skills`](skills/)           | Keeps skills copied into `.agents/skills/` the same as their source |
-| [`changes`](changes/)         | Plans which jobs a change calls for, so the rest are skipped     |
+| [`plan`](plan/)               | Plans which jobs a change calls for, so the rest are skipped     |
 | [`gate`](gate/)               | The one required check: every job passed, or was skipped by plan |
 | [`bun`](bun/)                 | Installs Bun at the repository's version, checked by SHA-256     |
 
@@ -92,7 +92,7 @@ runner's own Python 3 and `gh`.
 | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | [`docs`](docs/)                                 | The product's docs and changelog appear on aro.computer.                                                         |
 | [`skills`](skills/)                             | It copies shared skills into `.agents/skills/`, pinned in `.agents/skills.json`.                                 |
-| [`changes`](changes/)                           | CI has jobs that only part of the repository needs: a second language, a slow platform, a release build.        |
+| [`plan`](plan/)                                 | CI has jobs that only part of the repository needs: a second language, a slow platform, a release build.        |
 | [`bun`](bun/)                                   | A job runs Bun.                                                                                                  |
 | [`release/prepare`, `tag`, `check`, `notes`, `publish`, `status`](release/) | The repository publishes GitHub releases from `vX.Y.Z` tags.                                                     |
 | [`release/npm`](release/)                       | Its releases publish a package to npm.                                                                           |

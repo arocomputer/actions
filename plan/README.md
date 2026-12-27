@@ -1,6 +1,6 @@
-# `changes`
+# `plan`
 
-`changes` decides which parts of a repository a change calls for checking, so
+`plan` decides which parts of a repository a change calls for checking, so
 a workflow can skip the jobs of the rest: in a repository with a Go and a Rust
 client, a change to the Rust one starts no Go runner. It reads the changed
 paths from GitHub, so it needs no checkout.
@@ -26,7 +26,7 @@ passes only when the plan skipped it:
 
 ```yaml
 jobs:
-  changes:
+  plan:
     runs-on: ubuntu-latest
     permissions:
       pull-requests: read
@@ -34,7 +34,7 @@ jobs:
       plan: ${{ steps.plan.outputs.plan }}
     steps:
       - id: plan
-        uses: arocomputer/actions/changes@<commit> # changes/v1.0.0
+        uses: arocomputer/actions/plan@<commit> # plan/v1.0.0
         with:
           rules: |
             all: README.md docs/*.md fixtures/* .github/workflows/ci.yml
@@ -43,22 +43,22 @@ jobs:
             none: *.md .github/*
 
   go:
-    needs: changes
-    if: fromJSON(needs.changes.outputs.plan).go
+    needs: plan
+    if: fromJSON(needs.plan.outputs.plan).go
     runs-on: ubuntu-latest
     steps:
       - run: ./x go
 
   rust:
-    needs: changes
-    if: fromJSON(needs.changes.outputs.plan).rust
+    needs: plan
+    if: fromJSON(needs.plan.outputs.plan).rust
     runs-on: ubuntu-latest
     steps:
       - run: ./x rust
 
   ci:
     if: always()
-    needs: [changes, go, rust]
+    needs: [plan, go, rust]
     runs-on: ubuntu-latest
     steps:
       - uses: arocomputer/actions/gate@<commit> # gate/v1.0.0

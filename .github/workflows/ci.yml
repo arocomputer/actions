@@ -53,8 +53,8 @@ jobs:
         env:
           NOTES: ${{ steps.notes.outputs.file }}
         run: cat "$NOTES"
-      - uses: ./changes
-        id: changes
+      - uses: ./plan
+        id: plan
         with:
           rules: |
             actions: */action.yml lib/* tools.json
@@ -64,7 +64,7 @@ jobs:
           version: 1.3.0
       - name: Show the plan and Bun
         env:
-          PLAN: ${{ steps.changes.outputs.plan }}
+          PLAN: ${{ steps.plan.outputs.plan }}
         run: |
           jq -e 'has("actions")' <<< "$PLAN"
           bun --version
