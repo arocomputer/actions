@@ -21,6 +21,9 @@ reports and releases. You can use all but `docs` in any repository.
 | [`release/formula`](release/) | Puts the release's Homebrew formula in a tap                     |
 | [`docs`](docs/)               | Asks aro.computer to publish an Aro product's docs and changelog |
 | [`skills`](skills/)           | Keeps skills copied into `.agents/skills/` the same as their source |
+| [`changes`](changes/)         | Plans which jobs a change calls for, so the rest are skipped     |
+| [`gate`](gate/)               | The one required check: every job passed, or was skipped by plan |
+| [`bun`](bun/)                 | Installs Bun at the repository's version, checked by SHA-256     |
 
 Each action does one job. Its README explains what it does, lists its inputs
 and shows a workflow to copy. The release actions handle checks, release
@@ -71,8 +74,9 @@ updates:
     multi-ecosystem-group: dependencies
 ```
 
-The actions run on Linux x64 runners. `lint` and `secrets` need nothing else;
-the Python actions use the runner's own Python 3 and `gh`.
+The actions run on Linux x64 runners; `bun` also runs on Linux arm64 and
+macOS. `lint` and `secrets` need nothing else; the Python actions use the
+runner's own Python 3 and `gh`.
 
 ## Which ones an Aro repository needs
 
@@ -82,11 +86,14 @@ the Python actions use the runner's own Python 3 and `gh`.
 | [`updates`](updates/) in `updates.yml`                                  | Always, so Dependabot's pull requests say what they update.                                                           |
 | [`labels`](labels/) and [`triage`](triage/), with `.github/labels.json` | Always: one label set, applied as issues and pull requests arrive.                                                    |
 | [`report`](report/) in `report.yml`                                     | When a workflow runs on `main` or a release tag (CI, deploys, releases) and its failures should open an issue.        |
+| [`gate`](gate/) as CI's last job, named `ci`                            | Always: the default branch requires `ci` alone, so jobs can change without a ruleset change.                         |
 
 | Some repositories                               | When                                                                                                             |
 | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | [`docs`](docs/)                                 | The product's docs and changelog appear on aro.computer.                                                         |
 | [`skills`](skills/)                             | It copies shared skills into `.agents/skills/`, pinned in `.agents/skills.json`.                                 |
+| [`changes`](changes/)                           | CI has jobs that only part of the repository needs: a second language, a slow platform, a release build.        |
+| [`bun`](bun/)                                   | A job runs Bun.                                                                                                  |
 | [`release/prepare`, `tag`, `check`, `notes`, `publish`, `status`](release/) | The repository publishes GitHub releases from `vX.Y.Z` tags.                                                     |
 | [`release/npm`](release/)                       | Its releases publish a package to npm.                                                                           |
 | [`release/formula`](release/)                   | Its releases install with Homebrew from [arocomputer/homebrew-tap](https://github.com/arocomputer/homebrew-tap). |
