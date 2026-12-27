@@ -1,12 +1,12 @@
 #!/bin/sh
 # Runs what CI runs, so people and agents check a change the same way.
 #   ./x test     every action's tests (test_*.py beside each script)
-#   ./x lint     actionlint and zizmor over .github/workflows, as the lint action does
+#   ./x workflows actionlint and zizmor over .github/workflows, as the lint action does
 #   ./x secrets  Gitleaks over the whole history, as the secrets action does
 #   ./x versions every action changed since its last tag has a changelog line
 #   ./x check    all four
-#   ./x hooks    point Git at the hooks in .githooks, once per clone
-# lint and secrets fetch the tools pinned in tools.json into target/tools (Linux x64).
+#   ./x setup    point Git at the hooks in .githooks, once per clone
+# workflows and secrets fetch the tools pinned in tools.json into target/tools (Linux x64).
 set -eu
 cd "$(dirname "$0")"
 tools=target/tools
@@ -21,7 +21,7 @@ run_test() {
   done
 }
 
-run_lint() {
+run_workflows() {
   lib/tool.sh actionlint "$tools"
   lib/tool.sh zizmor "$tools"
   "$tools/actionlint" -pyflakes=
@@ -40,15 +40,15 @@ run_versions() {
 # Hooks are installed per clone, so say when a check runs without them.
 hooks_hint() {
   [ -n "${CI-}" ] || [ "$(git config core.hooksPath 2> /dev/null)" = .githooks ] ||
-    echo "x: this clone's Git hooks aren't installed; run ./x hooks." >&2
+    echo "x: this clone's Git hooks aren't installed; run ./x setup." >&2
 }
 
 case ${1:-help} in
   test) run_test ;;
-  lint) run_lint ;;
+  workflows) run_workflows ;;
   secrets) run_secrets ;;
   versions) run_versions ;;
-  check) hooks_hint; run_test; run_lint; run_secrets; run_versions ;;
-  hooks) git config core.hooksPath .githooks ;;
+  check) hooks_hint; run_test; run_workflows; run_secrets; run_versions ;;
+  setup) git config core.hooksPath .githooks ;;
   *) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

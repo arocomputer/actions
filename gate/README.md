@@ -24,7 +24,7 @@ jobs can come and go without a change to the ruleset.
 
 ## With `plan`
 
-When [`plan`](../plan/) plans which jobs run, list the jobs it may skip
+When [`plan`](../plan/) decides which jobs run, list the jobs it may skip
 under `jobs`, one a line as `JOB: PART`. Such a job must succeed when the plan
 calls for its part and be skipped when it doesn't; both a skip against the plan
 and a run against it fail. `JOB: !PART` is the reverse, for a job that stands

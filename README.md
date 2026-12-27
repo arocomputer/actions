@@ -122,12 +122,12 @@ those tags still work.
 ## Working on them
 
 ```sh
-./x hooks     # once per clone: the pre-commit hook
-./x test      # every action's tests
-./x lint      # actionlint and zizmor, as lint runs them
-./x secrets   # Gitleaks over the whole history
-./x versions  # every action changed since its last release has a changelog line
-./x check     # all four; CI runs the same
+./x setup      # once per clone: the Git hooks
+./x test       # every action's tests
+./x workflows  # actionlint and zizmor, as lint runs them
+./x secrets    # Gitleaks over the whole history
+./x versions   # every action changed since its last release has a changelog line
+./x check      # all four; CI runs the same
 ```
 
 [tools.json](tools.json) lists the pinned versions and checksums for the tools
@@ -135,13 +135,8 @@ that `lint` and `secrets` download. The weekly Tools workflow opens a pull
 request to update them to releases at least a week old. Shared Python code is
 in [lib/](lib/).
 
-To release an action, rename `## Unreleased` in its changelog to the new
-version in a pull request. Once the pull request merges and CI passes on
-main, the Release workflow releases each action with a new changelog version.
-
-Each release gets its own empty commit on top of main. Dependabot identifies
-a pinned commit by its last tag, so two actions must never share a release
-commit.
+[AGENTS.md](AGENTS.md) has the rules for changing, adding and releasing an
+action.
 
 ## License
 
