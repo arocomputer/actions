@@ -3,7 +3,9 @@
 `bun` installs [Bun](https://bun.com) at the version a file in the repository
 names, and puts `bun` and `bunx` on `PATH`. It downloads the archive for the
 runner from Bun's own GitHub release and checks it against that release's
-`SHASUMS256.txt` before running anything from it. It saves no cache: the
+`SHASUMS256.txt` before running anything from it. That catches a damaged or
+swapped download; it can't catch a release that was itself replaced, since the
+list comes from the same place. It saves no cache: the
 download takes a second or two, and a cache per pull request adds up.
 
 It runs on Linux and macOS runners, x64 and arm64.

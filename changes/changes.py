@@ -5,7 +5,7 @@
 
 RULES holds one rule a line, "PARTS: PATTERN PATTERN ...":
 
-    all: README.md docs/*.md fixtures/*
+    all: README.md docs/*.md fixtures/*    # a comment starts at a # after a space
     go: go/* bench/go/*
     code package: src/*
     none: *.md .github/*
@@ -22,6 +22,7 @@ Run it in a workflow with GH_TOKEN set.
 """
 import json
 import os
+import re
 import sys
 from fnmatch import fnmatchcase
 from pathlib import Path
@@ -37,7 +38,7 @@ def parse(text):
     """The rules as [(parts, patterns)], in order. Raises ValueError for a line that isn't a rule."""
     rules = []
     for line in text.splitlines():
-        line = line.split('#')[0].strip()
+        line = re.sub(r'(^|\s)#.*', '', line).strip()
         if not line:
             continue
         parts, colon, patterns = line.partition(':')
@@ -65,7 +66,9 @@ def changed(name, event):
     if name == 'pull_request':
         files = [f for page in pages(f'repos/{repository}/pulls/{event["number"]}/files?per_page=100') for f in page]
     elif name == 'push' and set(event.get('before', '0')) != {'0'} and not event.get('forced'):
-        files = request(f'repos/{repository}/compare/{event["before"]}...{event["after"]}').get('files') or []
+        files = request(f'repos/{repository}/compare/{event["before"]}...{event["after"]}').get('files')
+        if files is None:
+            return None
     else:
         return None
     if len(files) >= MOST[name]:

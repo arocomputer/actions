@@ -12,6 +12,7 @@ Give it rules, one a line, as `PARTS: PATTERN PATTERN ...`:
   `none`.
 - In a pattern, `*` matches any run of characters, `/` included, so `go/*`
   covers the whole folder.
+- A `#` at the start of a line or after a space starts a comment.
 - A path no rule matches calls for every part. A new folder is checked until a
   rule says which part it belongs to.
 

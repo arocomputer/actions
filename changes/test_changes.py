@@ -32,6 +32,9 @@ class Plan(unittest.TestCase):
     def test_unknown_paths_call_for_everything(self):
         self.assertEqual(changes.plan(RULES, None), {'go': True, 'rust': True, 'tools': True})
 
+    def test_a_hash_inside_a_pattern_is_not_a_comment(self):
+        self.assertEqual(changes.parse('none: docs/#draft.md # prose'), [(['none'], ['docs/#draft.md'])])
+
     def test_a_line_that_is_not_a_rule_is_refused(self):
         with self.assertRaises(ValueError):
             changes.parse('go/*')
@@ -42,8 +45,9 @@ class Changed(unittest.TestCase):
 
     def test_a_pull_request_gives_both_sides_of_a_rename(self):
         files = [[{'filename': 'go/new.go', 'previous_filename': 'rust/old.rs'}], [{'filename': 'x'}]]
-        with mock.patch.object(changes, 'pages', return_value=files):
+        with mock.patch.object(changes, 'pages', return_value=files) as pages:
             self.assertEqual(changes.changed('pull_request', self.event), ['go/new.go', 'rust/old.rs', 'x'])
+        pages.assert_called_once_with('repos/aro/x/pulls/7/files?per_page=100')
 
     def test_a_push_compares_before_and_after(self):
         with mock.patch.object(changes, 'request', return_value={'files': [{'filename': 'go/a.go'}]}) as request:
@@ -54,8 +58,11 @@ class Changed(unittest.TestCase):
         self.assertIsNone(changes.changed('push', {**self.event, 'before': '0' * 40}))
         self.assertIsNone(changes.changed('push', {**self.event, 'forced': True}))
         self.assertIsNone(changes.changed('workflow_dispatch', self.event))
-        with mock.patch.object(changes, 'request', return_value={'files': [{'filename': 'a'}] * 300}):
-            self.assertIsNone(changes.changed('push', self.event))
+        for answer in ({'files': [{'filename': 'a'}] * 300}, {'status': 'ahead'}):
+            with mock.patch.object(changes, 'request', return_value=answer):
+                self.assertIsNone(changes.changed('push', self.event))
+        with mock.patch.object(changes, 'pages', return_value=[[{'filename': 'a'}] * 3000]):
+            self.assertIsNone(changes.changed('pull_request', self.event))
 
 
 if __name__ == '__main__':
