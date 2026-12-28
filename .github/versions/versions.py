@@ -8,8 +8,10 @@ the tag <path>/vX.Y.Z (lint/v1.2.0, release/notes/v1.0.0).
                           or a new version in its changelog
 
 Run it from the repository's root in a clone with its tags. Changes to Markdown
-and tests never need a release.
+and tests never need a release, and neither does a move in tools.json of a tool
+another action downloads.
 """
+import json
 import re
 import subprocess
 import sys
@@ -70,9 +72,18 @@ def released(path):
     return [t.removeprefix(path + '/') for t in git('tag', '--list', '--sort=-v:refname', f'{path}/v*')]
 
 
+def tools(path, commit):
+    """The tools an action downloads, as tools.json had them at a commit; none if it had no tools.json."""
+    shown = subprocess.run(['git', 'show', f'{commit}:tools.json'], capture_output=True, text=True)
+    return {n: t for n, t in json.loads(shown.stdout or '{}').items() if t.get('action') == path}
+
+
 def changed(path, since):
-    """The files an action runs that changed since a tag, leaving out Markdown and tests."""
+    """The files an action runs that changed since a tag, leaving out Markdown, tests and
+    a tools.json in which only other actions' tools moved."""
     files = git('diff', '--name-only', since, 'HEAD', '--', path, *USES.get(path, []))
+    if 'tools.json' in files and tools(path, since) == tools(path, 'HEAD'):
+        files.remove('tools.json')
     return [f for f in files if not f.endswith('.md') and not Path(f).name.startswith('test_')]
 
 
