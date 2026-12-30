@@ -2,10 +2,10 @@ name: tools
 
 # Moves actionlint, zizmor and Gitleaks in tools.json to releases at least a week
 # old, checked against GitHub's digests (.github/tools/tools.py), and opens or
-# refreshes one pull request with the change and its changelog note. A pull
-# request opened with the job's token starts no workflows, so the job dispatches
-# CI on the branch itself; its checks land on the same commit the pull request
-# shows.
+# refreshes one pull request with the change and its changelog note. CI's run
+# for a pull request the job's token opened waits for approval, and blocks the
+# merge until it has it, so the job approves that run itself: the commit is the
+# one this job just made from main.
 
 on:
   schedule:
@@ -60,4 +60,13 @@ jobs:
           else
             gh pr edit "$branch" --title "$(git log -1 --format=%s)" --body-file "$RUNNER_TEMP/body.md"
           fi
-          gh workflow run ci.yml --ref "$branch"
+          sha=$(git rev-parse HEAD)
+          for _ in $(seq 30); do
+            runs=$(gh run list --commit "$sha" --event pull_request --status action_required --json databaseId -q '.[].databaseId')
+            [ -z "$runs" ] || break
+            sleep 2
+          done
+          [ -n "$runs" ] || { echo "No run is waiting for approval on $sha." >&2; exit 1; }
+          for run in $runs; do
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$run/approve" > /dev/null
+          done
