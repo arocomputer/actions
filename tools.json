@@ -2,7 +2,7 @@
   "actionlint": {
     "action": "lint",
     "repository": "rhysd/actionlint",
-    "version": "1.7.11",
+    "version": "1.7.12",
     "asset": "actionlint_{version}_linux_amd64.tar.gz",
     "sha256": "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
   },
