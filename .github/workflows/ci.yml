@@ -4,8 +4,6 @@ on:
   push:
     branches: [main]
   pull_request:
-  # The Tools workflow dispatches CI on its own pull request's branch.
-  workflow_dispatch:
 
 permissions: {}
 
